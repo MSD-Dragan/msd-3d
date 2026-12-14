@@ -105,7 +105,6 @@ nav[hidden]{display:none}
 <nav>
  <button id="b3d" aria-pressed="true"><span class="lg">Perspektiva</span><span class="sm">3D</span></button>
  <button id="btop" aria-pressed="false">Odozgo</button>
- <button id="beye" aria-pressed="false"><span class="lg">U visini očiju</span><span class="sm">Oči</span></button>
  <button id="bwalk" aria-pressed="false" title="Šetnja kroz model">Šetnja</button>
  <i></i>
  <button id="bwall" aria-pressed="false">Presek</button>
@@ -224,7 +223,7 @@ if(megaRaw){
 }
 
 /* pogledi */
-const btn={b3d:'3d',btop:'top',beye:'eye'};
+const btn={b3d:'3d',btop:'top'};
 function press(id){for(const k in btn)$(k).setAttribute('aria-pressed',k===id)}
 const C0=new THREE.Vector3();  /* središte modela, oko njega se okreće u gotovim pogledima */
 function view(v){
@@ -235,7 +234,6 @@ function view(v){
   const f=Math.tan(THREE.MathUtils.degToRad(cam.fov/2)),fit=Rad*1.15/Math.min(f,f*cam.aspect);
   if(v==='3d'){cam.position.copy(t).add(new THREE.Vector3(-7,9.5,9).setLength(fit));press('b3d')}
   if(v==='top'){cam.position.set(t.x,t.y+fit,t.z+0.01);press('btop')}
-  if(v==='eye'){const h=fit*0.72/Math.SQRT2;cam.position.set(t.x-h,1.6,t.z+h);press('beye')}
   cam.lookAt(t);ctl.update();
 }
 for(const k in btn)$(k).onclick=()=>view(btn[k]);
