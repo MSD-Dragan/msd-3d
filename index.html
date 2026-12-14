@@ -359,10 +359,13 @@ $('bfr').onclick=()=>{frOn=!frOn;$('bfr').setAttribute('aria-pressed',frOn);
 /* ivice: tamne linije na uglovima (kontrast za bele površine) */
 let edOn=true;
 const edgeMat=new THREE.LineBasicMaterial({color:0x26282c,transparent:true,opacity:0.55,depthWrite:false});
+const edgeLight=new THREE.LineBasicMaterial({color:0x9a9ea6,transparent:true,opacity:0.6,depthWrite:false});
 function ensureEdges(p){
   if(p.edges)return;
-  /* staklo dobija ivice u tamnijoj nijansi svoje boje - tako se vidi i kad je skoro providno */
-  const mat=p.glass?new THREE.LineBasicMaterial({color:p.orig.color.clone().multiplyScalar(0.45),transparent:true,opacity:0.9,depthWrite:false}):edgeMat;
+  /* staklo dobija ivice u tamnijoj nijansi svoje boje - tako se vidi i kad je skoro providno;
+     tamni delovi (crno staklo rerne, ploča) dobijaju svetle ivice */
+  const c=p.orig.color,dark=!p.orig.map&&(c.r+c.g+c.b)<0.25;
+  const mat=dark?edgeLight:p.glass?new THREE.LineBasicMaterial({color:c.clone().multiplyScalar(0.45),transparent:true,opacity:0.9,depthWrite:false}):edgeMat;
   p.edges=new THREE.LineSegments(new THREE.EdgesGeometry(p.o.geometry,25),mat);
   p.edges.raycast=()=>{};p.edges.renderOrder=3;p.o.add(p.edges);
 }
