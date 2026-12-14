@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MSD pregledač</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#141517,#e9eaec);--mut:light-dark(#5b5e63,#9a9da3);--card:light-dark(#ffffffdd,#1d1f22dd);--line:light-dark(#0000001a,#ffffff1f);--acc:#ff4f00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none}
+header{position:fixed;top:16px;left:16px;right:16px;pointer-events:none;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#brand{display:flex;gap:14px;align-items:flex-start}
+#brand img{width:64px;height:auto;border-radius:6px;flex:none;box-shadow:0 2px 10px #0002}
+#brand img[src=""]{display:none}
+#app{font-weight:600;font-size:15px;color:#1fbf4f;margin-bottom:2px}
+h1{font-weight:600;font-size:clamp(22px,4vw,34px);line-height:1.05;margin:0}
+header p{margin:6px 0 0;color:var(--mut);font-size:14px;max-width:44ch}
+#st{font-size:14px;color:var(--mut)}
+nav{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;background:var(--card);backdrop-filter:blur(10px);padding:6px;border-radius:14px;box-shadow:0 4px 24px #0002;max-width:calc(100% - 24px)}
+nav i{width:1px;background:var(--line);margin:6px 2px}
+button{font:500 15px Geist,system-ui,sans-serif;color:var(--ink);background:transparent;border:0;border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{background:light-dark(#0000000d,#ffffff14)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button[hidden]{display:none}
+#tip{position:fixed;right:16px;bottom:84px;font-size:13px;color:var(--mut);text-align:right}
+#lay{position:fixed;right:16px;top:64px;width:min(320px,calc(100% - 32px));max-height:calc(100% - 120px);display:flex;flex-direction:column;background:var(--card);backdrop-filter:blur(10px);border-radius:14px;box-shadow:0 4px 24px #0002;padding:12px}
+#lay[hidden]{display:none}
+#lay h2{font-size:16px;font-weight:600;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
+#lay h2 button{min-height:36px;font-size:14px;padding:0 10px}
+#ll{overflow:auto}
+#ll label{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 4px;border-top:1px solid var(--line);font-size:15px;cursor:pointer}
+#ll input{width:18px;height:18px;accent-color:var(--acc)}
+#ll span{flex:1;overflow-wrap:anywhere}
+#ll b{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid var(--line)}
+#ll small{color:var(--mut);font-size:13px}
+#op{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);padding:0 8px}
+#op[hidden]{display:none}
+#op input{width:110px;accent-color:var(--acc)}
+@media(max-width:900px){#tip{display:none}#lay{max-height:calc(100% - 210px)}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<header>
+ <div id="brand"><img src="msd_logo.png" alt="MSD – Modern Serbian Design" width="64" height="70"><div><div id="app">MSD pregledač</div><h1 id="ttl">3D model</h1><p>3D model izvezen iz DWG crteža.</p></div></div>
+ <div id="st">Učitavanje modela…</div>
+</header>
+<div id="tip">Levi taster: rotacija · desni: pomeranje · točkić: zum</div>
+<section id="lay" hidden aria-label="Slojevi">
+ <h2>Slojevi <span><button id="lall">Svi</button><button id="lnone">Nijedan</button></span></h2>
+ <div id="ll"></div>
+</section>
+<nav>
+ <button id="b3d" aria-pressed="true">Perspektiva</button>
+ <button id="btop" aria-pressed="false">Odozgo</button>
+ <button id="beye" aria-pressed="false">U visini očiju</button>
+ <i></i>
+ <button id="bwall" aria-pressed="false">Presek</button>
+ <button id="bx" aria-pressed="false">Providno</button>
+ <label id="op" hidden>providnost <input id="opr" type="range" min="0.05" max="0.8" step="0.05" value="0.2" aria-label="Providnost"></label>
+ <button id="bfr" aria-pressed="true" hidden>Frontovi</button>
+ <button id="blay" aria-pressed="false">Slojevi</button>
+</nav>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const st=$('st'),cv=$('c');
+const q=new URLSearchParams(location.search);
+const name=(q.get('m')||'').trim().replace(/\.glb$/i,'');
+const okName=name&&/^[^\/\\?#]+$/.test(name)&&name[0]!=='.';
+const title=q.get('t')||name.replace(/[-_]+/g,' ');
+if(okName){$('ttl').textContent=title;document.title='MSD pregledač – '+title}
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+const S=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(40,1,0.05,200);
+const ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.495;
+S.add(new THREE.HemisphereLight(0xffffff,0x8a8070,0.75));
+const sun=new THREE.DirectionalLight(0xfff3e0,1.1);sun.position.set(-6,12,8);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:40});sun.shadow.bias=-0.0005;
+S.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.ShadowMaterial({opacity:0.12}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-0.031;ground.receiveShadow=true;S.add(ground);
+let D=8;const parts=[],layers=new Map();
+const cut=new THREE.Plane(new THREE.Vector3(0,-1,0),1.15);
+const FRONT=/front/i;
+const meta=o=>{const u=o.userData.layer!==undefined?o.userData:(o.parent&&o.parent.userData)||{};
+  return {layer:u.layer||o.name||'?',mat:u.material||(o.material&&o.material.name)||''}};
+function avgColor(m){
+  const c=m.color.clone();const img=m.map&&m.map.image;if(!img)return c;
+  try{const k=document.createElement('canvas');k.width=k.height=1;const x=k.getContext('2d');x.drawImage(img,0,0,1,1);
+    const d=x.getImageData(0,0,1,1).data;return new THREE.Color().setRGB(d[0]/255,d[1]/255,d[2]/255).convertSRGBToLinear()}catch(e){return c}}
+if(!okName)st.textContent='U linku nije naveden model (…/?m=ime-modela).';
+else new THREE.GLTFLoader().load('modeli/'+encodeURIComponent(name)+'.glb',g=>{
+  g.scene.traverse(o=>{
+    if(!o.isMesh)return;
+    const m=meta(o),p={o,orig:o.material,layer:m.layer,front:FRONT.test(m.layer)||FRONT.test(m.mat),on:true,fr:true};
+    o.castShadow=!o.material.transparent;o.receiveShadow=true;
+    if(o.material.transparent)o.material.depthWrite=false;
+    parts.push(p);
+    if(!layers.has(m.layer))layers.set(m.layer,{on:true,parts:[],col:'#'+avgColor(o.material).convertLinearToSRGB().getHexString()});
+    layers.get(m.layer).parts.push(p);
+  });
+  S.add(g.scene);
+  const b=new THREE.Box3().setFromObject(g.scene);b.getCenter(ctl.target);
+  const sz=b.getSize(new THREE.Vector3());D=Math.max(sz.x,sz.z,sz.y,0.5);
+  ctl.target.y=Math.min(0.6,sz.y/2);cam.far=D*20;cam.near=D/2000;cam.updateProjectionMatrix();
+  sun.position.multiplyScalar(Math.max(D/8,0.2));
+  Object.assign(sun.shadow.camera,{left:-D,right:D,top:D,bottom:-D,far:D*6});sun.shadow.camera.updateProjectionMatrix();
+  cut.constant=Math.min(1.15,sz.y*0.6);
+  $('bfr').hidden=!parts.some(p=>p.front);
+  buildLayers();st.textContent='';view('3d');
+},x=>{if(x.total)st.textContent='Učitavanje modela… '+Math.round(100*x.loaded/x.total)+' %'},
+e=>{st.textContent='Model „'+name+'“ nije pronađen.'});
+
+/* pogledi */
+const btn={b3d:'3d',btop:'top',beye:'eye'};
+function press(id){for(const k in btn)$(k).setAttribute('aria-pressed',k===id)}
+function view(v){
+  const t=ctl.target,k=D/8;
+  if(v==='3d'){cam.position.set(t.x-7*k,9.5*k,t.z+9*k);press('b3d')}
+  if(v==='top'){cam.position.set(t.x,16*k,t.z+0.01);press('btop')}
+  if(v==='eye'){cam.position.set(t.x-3.2*k,Math.min(1.6,D/4),t.z+3.2*k);press('beye')}
+  cam.lookAt(t);ctl.update();
+}
+for(const k in btn)$(k).onclick=()=>view(btn[k]);
+
+/* presek */
+let low=false;
+$('bwall').onclick=()=>{low=!low;$('bwall').setAttribute('aria-pressed',low);R.clippingPlanes=low?[cut]:[]};
+
+/* vidljivost: sloj + frontovi */
+function vis(){for(const p of parts)p.o.visible=p.on&&p.fr}
+let frOn=true;
+$('bfr').onclick=()=>{frOn=!frOn;$('bfr').setAttribute('aria-pressed',frOn);
+  for(const p of parts)if(p.front)p.fr=frOn;vis()};
+
+/* providan režim: bez tekstura, sa ivicama */
+let xr=false;const edgeMat=new THREE.LineBasicMaterial({color:0x2b2d31,transparent:true,opacity:0.45,depthWrite:false});
+function xray(on){
+  xr=on;$('bx').setAttribute('aria-pressed',on);$('op').hidden=!on;
+  const a=+$('opr').value;
+  for(const p of parts){
+    if(on){
+      if(!p.xm)p.xm=new THREE.MeshStandardMaterial({color:avgColor(p.orig),transparent:true,opacity:a,depthWrite:false,side:THREE.DoubleSide,roughness:0.9});
+      if(!p.edges){p.edges=new THREE.LineSegments(new THREE.EdgesGeometry(p.o.geometry,25),edgeMat);p.o.add(p.edges)}
+      p.xm.opacity=Math.min(a,p.orig.transparent?p.orig.opacity:1);p.o.material=p.xm;p.edges.visible=true;p.o.castShadow=false;
+    }else{
+      p.o.material=p.orig;if(p.edges)p.edges.visible=false;p.o.castShadow=!p.orig.transparent;
+    }
+  }
+}
+$('bx').onclick=()=>{st.textContent=xr?'':'Pripremam ivice…';requestAnimationFrame(()=>setTimeout(()=>{xray(!xr);st.textContent=''},0))};
+$('opr').oninput=()=>{if(xr)for(const p of parts)if(p.xm)p.xm.opacity=Math.min(+$('opr').value,p.orig.transparent?p.orig.opacity:1)};
+
+/* slojevi */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function buildLayers(){
+  const names=[...layers.keys()].sort((a,b)=>a.localeCompare(b,'sr'));
+  $('ll').innerHTML=names.map((n,i)=>`<label><input type="checkbox" data-i="${i}" checked><b style="background:${layers.get(n).col}"></b><span>${esc(n)}</span><small>${layers.get(n).parts.length}</small></label>`).join('');
+  $('ll').onchange=e=>{const n=names[+e.target.dataset.i],L=layers.get(n);L.on=e.target.checked;for(const p of L.parts)p.on=L.on;vis()};
+  const all=v=>{for(const c of $('ll').querySelectorAll('input'))c.checked=v;for(const L of layers.values()){L.on=v;for(const p of L.parts)p.on=v}vis()};
+  $('lall').onclick=()=>all(true);$('lnone').onclick=()=>all(false);
+}
+$('blay').onclick=()=>{const h=!$('lay').hidden;$('lay').hidden=h;$('blay').setAttribute('aria-pressed',!h)};
+
+function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+R.setAnimationLoop(()=>{ctl.update();R.render(S,cam)});
+}
+</script>
+</body>
+</html>
