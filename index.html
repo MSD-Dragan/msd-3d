@@ -44,6 +44,9 @@ button[hidden]{display:none}
 .sl input{width:110px;accent-color:var(--acc)}
 .sl output{min-width:6ch;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sm{display:none}
+.ax{display:flex;gap:2px}
+.sl button{min-height:34px;min-width:34px;padding:0 8px;font-size:14px}
+.ax button[aria-pressed=true]{background:var(--acc);color:#fff}
 @media(max-width:900px){#tip{display:none}#lay{max-height:calc(100% - 210px)}}
 @media(max-width:600px){
  header{top:10px;left:10px;right:10px}
@@ -96,9 +99,10 @@ nav[hidden]{display:none}
  <button id="beye" aria-pressed="false"><span class="lg">U visini očiju</span><span class="sm">Oči</span></button>
  <i></i>
  <button id="bwall" aria-pressed="false">Presek</button>
- <label id="cutl" class="sl" hidden>visina <input id="cutr" type="range" min="0" max="3" step="0.01" value="1.15" aria-label="Visina preseka"><output id="cuto">115 cm</output></label>
+ <div id="cutl" class="sl" hidden><span class="ax" role="group" aria-label="Osa preseka"><button data-ax="z" aria-pressed="true" title="Horizontalni presek (po visini)">Z</button><button data-ax="x" aria-pressed="false" title="Vertikalni presek po X osi">X</button><button data-ax="y" aria-pressed="false" title="Vertikalni presek po Y osi">Y</button></span><button id="cutf" aria-pressed="false" title="Okreni stranu koja se odseca" aria-label="Okreni stranu preseka">⇄</button><input id="cutr" type="range" min="0" max="3" step="0.01" value="1.15" aria-label="Položaj preseka"><output id="cuto">115 cm</output></div>
  <button id="bx" aria-pressed="false">Providno</button>
  <label id="op" class="sl" hidden>providnost <input id="opr" type="range" min="0.05" max="0.8" step="0.05" value="0.2" aria-label="Providnost"></label>
+ <button id="bed" aria-pressed="true">Ivice</button>
  <button id="bfr" aria-pressed="true" hidden>Frontovi</button>
  <button id="blay" aria-pressed="false">Slojevi</button>
 </nav>
@@ -119,12 +123,13 @@ if(tParam)setTitle(tParam);else if(!megaRaw&&okName)setTitle(name.replace(/[-_]+
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
 R.setPixelRatio(Math.min(devicePixelRatio,2));
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.0;
 const S=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(40,1,0.05,200);
 const ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.495;
-S.add(new THREE.HemisphereLight(0xffffff,0x8a8070,0.75));
-const sun=new THREE.DirectionalLight(0xfff3e0,1.1);sun.position.set(-6,12,8);sun.castShadow=true;
+/* manje ravnomerno svetlo -> strane elemenata imaju različite nijanse (kontrast belog) */
+S.add(new THREE.HemisphereLight(0xffffff,0x6f675c,0.55));
+const sun=new THREE.DirectionalLight(0xfff3e0,1.35);sun.position.set(-6,12,8);sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:40});sun.shadow.bias=-0.0005;
 S.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.ShadowMaterial({opacity:0.12}));
@@ -144,6 +149,8 @@ function show(g){
     const m=meta(o),p={o,orig:o.material,layer:m.layer,front:FRONT.test(m.layer)||FRONT.test(m.mat),on:true,fr:true};
     o.castShadow=!o.material.transparent;o.receiveShadow=true;
     if(o.material.transparent)o.material.depthWrite=false;
+    /* površine malo "unazad" da ivice ne trepere */
+    Object.assign(o.material,{polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
     parts.push(p);
     if(!layers.has(m.layer))layers.set(m.layer,{on:true,parts:[],col:'#'+avgColor(o.material).convertLinearToSRGB().getHexString()});
     layers.get(m.layer).parts.push(p);
@@ -154,10 +161,10 @@ function show(g){
   ctl.target.y=Math.min(0.6,sz.y/2);cam.far=D*20;cam.near=D/2000;cam.updateProjectionMatrix();
   sun.position.multiplyScalar(Math.max(D/8,0.2));
   Object.assign(sun.shadow.camera,{left:-D,right:D,top:D,bottom:-D,far:D*6});sun.shadow.camera.updateProjectionMatrix();
-  const cr=$('cutr');cr.min=Math.max(b.min.y,0).toFixed(2);cr.max=(b.max.y+0.01).toFixed(2);
-  cr.value=Math.min(1.15,b.min.y+sz.y*0.6).toFixed(2);
+  BB=b.clone();ax=null;setAxis('z');
   $('bfr').hidden=!parts.some(p=>p.front);
   buildLayers();st.textContent='';view('3d');
+  if(edOn)buildEdges();
 }
 const fail=m=>{st.textContent=m};
 const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('biblioteka za MEGA nije učitana'));document.head.appendChild(s)});
@@ -211,16 +218,36 @@ function view(v){
   const f=Math.tan(THREE.MathUtils.degToRad(cam.fov/2)),fit=Rad*1.15/Math.min(f,f*cam.aspect);
   if(v==='3d'){cam.position.copy(t).add(new THREE.Vector3(-7,9.5,9).setLength(fit));press('b3d')}
   if(v==='top'){cam.position.set(t.x,t.y+fit,t.z+0.01);press('btop')}
-  if(v==='eye'){cam.position.set(t.x-3.2*k,Math.min(1.6,D/4),t.z+3.2*k);press('beye')}
+  if(v==='eye'){const h=fit*0.72/Math.SQRT2;cam.position.set(t.x-h,1.6,t.z+h);press('beye')}
   cam.lookAt(t);ctl.update();
 }
 for(const k in btn)$(k).onclick=()=>view(btn[k]);
 
-/* presek: sve iznad zadate visine se odseca */
-let low=false;
-function setCut(){cut.constant=+$('cutr').value;$('cuto').textContent=Math.round(cut.constant*100)+' cm'}
-$('bwall').onclick=()=>{low=!low;$('bwall').setAttribute('aria-pressed',low);$('cutl').hidden=!low;setCut();R.clippingPlanes=low?[cut]:[]};
+/* presek po osi kao u AutoCAD-u: Z = visina, X i Y = vertikalni preseci.
+   glTF: AutoCAD X -> x, AutoCAD Y -> -z, AutoCAD Z -> y */
+let low=false,ax='z',flip=false,BB=null;const cutVal={};
+const AXV={x:new THREE.Vector3(1,0,0),y:new THREE.Vector3(0,0,-1),z:new THREE.Vector3(0,1,0)};
+const axRange=a=>a==='x'?[BB.min.x,BB.max.x]:a==='y'?[-BB.max.z,-BB.min.z]:[Math.max(BB.min.y,0),BB.max.y];
+function setAxis(a){
+  if(BB&&ax)cutVal[ax]=+$('cutr').value;ax=a;
+  for(const b of document.querySelectorAll('.ax button'))b.setAttribute('aria-pressed',b.dataset.ax===a);
+  if(!BB)return;const [lo,hi]=axRange(a),cr=$('cutr');
+  cr.min=(lo-0.01).toFixed(2);cr.max=(hi+0.01).toFixed(2);
+  cr.value=(cutVal[a]!==undefined?cutVal[a]:a==='z'?Math.min(1.15,lo+(hi-lo)*0.6):(lo+hi)/2).toFixed(2);
+  setCut();
+}
+function setCut(){
+  if(!BB)return;const v=+$('cutr').value,e=AXV[ax];
+  /* zadržava se a<=v (ili a>=v kad je okrenuto); ravan: n·p + c >= 0 */
+  if(flip){cut.normal.copy(e);cut.constant=-v}else{cut.normal.copy(e).negate();cut.constant=v}
+  const lo=axRange(ax)[0];
+  $('cuto').textContent=ax==='z'?Math.round(v*100)+' cm':Math.round((v-lo)*100)+' cm';
+}
+$('bwall').onclick=()=>{low=!low;$('bwall').setAttribute('aria-pressed',low);$('cutl').hidden=!low;setCut();R.clippingPlanes=low?[cut]:[];
+  sun.castShadow=!low;/* odsečeni deo bi inače i dalje bacao senku */};
 $('cutr').oninput=setCut;
+for(const b of document.querySelectorAll('.ax button'))b.onclick=()=>setAxis(b.dataset.ax);
+$('cutf').onclick=()=>{flip=!flip;$('cutf').setAttribute('aria-pressed',flip);setCut()};
 
 /* vidljivost: sloj + frontovi */
 function vis(){for(const p of parts)p.o.visible=p.on&&p.fr}
@@ -228,20 +255,39 @@ let frOn=true;
 $('bfr').onclick=()=>{frOn=!frOn;$('bfr').setAttribute('aria-pressed',frOn);
   for(const p of parts)if(p.front)p.fr=frOn;vis()};
 
+/* ivice: tamne linije na uglovima (kontrast za bele površine) */
+let edOn=true;
+const edgeMat=new THREE.LineBasicMaterial({color:0x26282c,transparent:true,opacity:0.55,depthWrite:false});
+function ensureEdges(p){
+  if(p.edges)return;
+  p.edges=new THREE.LineSegments(new THREE.EdgesGeometry(p.o.geometry,25),edgeMat);
+  p.edges.raycast=()=>{};p.o.add(p.edges);
+}
+function edgesVis(){for(const p of parts)if(p.edges)p.edges.visible=edOn||xr}
+/* ivice se prave deo po deo, da se stranica ne zamrzne kod velikih modela */
+function buildEdges(done){
+  let i=0;const step=()=>{const t=performance.now();
+    while(i<parts.length&&performance.now()-t<30)ensureEdges(parts[i++]);
+    edgesVis();if(i<parts.length)setTimeout(step,0);else if(done)done()};
+  step();
+}
+$('bed').onclick=()=>{edOn=!edOn;$('bed').setAttribute('aria-pressed',edOn);if(edOn)buildEdges();else edgesVis()};
+
 /* providan režim: bez tekstura, sa ivicama */
-let xr=false;const edgeMat=new THREE.LineBasicMaterial({color:0x2b2d31,transparent:true,opacity:0.45,depthWrite:false});
+let xr=false;
 function xray(on){
   xr=on;$('bx').setAttribute('aria-pressed',on);$('op').hidden=!on;
   const a=+$('opr').value;
   for(const p of parts){
     if(on){
       if(!p.xm)p.xm=new THREE.MeshStandardMaterial({color:avgColor(p.orig),transparent:true,opacity:a,depthWrite:false,side:THREE.DoubleSide,roughness:0.9});
-      if(!p.edges){p.edges=new THREE.LineSegments(new THREE.EdgesGeometry(p.o.geometry,25),edgeMat);p.o.add(p.edges)}
-      p.xm.opacity=Math.min(a,p.orig.transparent?p.orig.opacity:1);p.o.material=p.xm;p.edges.visible=true;p.o.castShadow=false;
+      ensureEdges(p);
+      p.xm.opacity=Math.min(a,p.orig.transparent?p.orig.opacity:1);p.o.material=p.xm;p.o.castShadow=false;
     }else{
-      p.o.material=p.orig;if(p.edges)p.edges.visible=false;p.o.castShadow=!p.orig.transparent;
+      p.o.material=p.orig;p.o.castShadow=!p.orig.transparent;
     }
   }
+  edgesVis();
 }
 $('bx').onclick=()=>{st.textContent=xr?'':'Pripremam ivice…';requestAnimationFrame(()=>setTimeout(()=>{xray(!xr);st.textContent=''},0))};
 $('opr').oninput=()=>{if(xr)for(const p of parts)if(p.xm)p.xm.opacity=Math.min(+$('opr').value,p.orig.transparent?p.orig.opacity:1)};
