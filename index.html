@@ -138,7 +138,8 @@ let D=8,Rad=5;const parts=[],layers=new Map();
 const cut=new THREE.Plane(new THREE.Vector3(0,-1,0),1.15);
 const FRONT=/front/i;
 const meta=o=>{const u=o.userData.layer!==undefined?o.userData:(o.parent&&o.parent.userData)||{};
-  return {layer:u.layer||o.name||'?',mat:u.material||(o.material&&o.material.name)||''}};
+  return {layer:u.layer||o.name||'?',mat:u.material||(o.material&&o.material.name)||'',
+    glass:!!u.glass||!!(o.material&&o.material.transparent)}};
 function avgColor(m){
   const c=m.color.clone();const img=m.map&&m.map.image;if(!img)return c;
   try{const k=document.createElement('canvas');k.width=k.height=1;const x=k.getContext('2d');x.drawImage(img,0,0,1,1);
@@ -146,7 +147,9 @@ function avgColor(m){
 function show(g){
   g.scene.traverse(o=>{
     if(!o.isMesh)return;
-    const m=meta(o),p={o,orig:o.material,layer:m.layer,front:FRONT.test(m.layer)||FRONT.test(m.mat),on:true,fr:true};
+    const m=meta(o),p={o,orig:o.material,layer:m.layer,glass:m.glass,front:FRONT.test(m.layer)||FRONT.test(m.mat),on:true,fr:true};
+    if(m.glass){/* staklo: malo sjaja, iscrtava se posle ostalog */
+      Object.assign(o.material,{roughness:0.08,metalness:0});o.renderOrder=2;}
     o.castShadow=!o.material.transparent;o.receiveShadow=true;
     if(o.material.transparent)o.material.depthWrite=false;
     /* površine malo "unazad" da ivice ne trepere */
@@ -164,7 +167,8 @@ function show(g){
   BB=b.clone();ax=null;setAxis('z');
   $('bfr').hidden=!parts.some(p=>p.front);
   buildLayers();st.textContent='';view('3d');
-  if(edOn)buildEdges();
+  for(const p of parts)if(p.glass)ensureEdges(p);
+  if(edOn)buildEdges();else edgesVis();
 }
 const fail=m=>{st.textContent=m};
 const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('biblioteka za MEGA nije učitana'));document.head.appendChild(s)});
@@ -260,10 +264,12 @@ let edOn=true;
 const edgeMat=new THREE.LineBasicMaterial({color:0x26282c,transparent:true,opacity:0.55,depthWrite:false});
 function ensureEdges(p){
   if(p.edges)return;
-  p.edges=new THREE.LineSegments(new THREE.EdgesGeometry(p.o.geometry,25),edgeMat);
-  p.edges.raycast=()=>{};p.o.add(p.edges);
+  /* staklo dobija ivice u tamnijoj nijansi svoje boje - tako se vidi i kad je skoro providno */
+  const mat=p.glass?new THREE.LineBasicMaterial({color:p.orig.color.clone().multiplyScalar(0.45),transparent:true,opacity:0.9,depthWrite:false}):edgeMat;
+  p.edges=new THREE.LineSegments(new THREE.EdgesGeometry(p.o.geometry,25),mat);
+  p.edges.raycast=()=>{};p.edges.renderOrder=3;p.o.add(p.edges);
 }
-function edgesVis(){for(const p of parts)if(p.edges)p.edges.visible=edOn||xr}
+function edgesVis(){for(const p of parts)if(p.edges)p.edges.visible=edOn||xr||p.glass}
 /* ivice se prave deo po deo, da se stranica ne zamrzne kod velikih modela */
 function buildEdges(done){
   let i=0;const step=()=>{const t=performance.now();
