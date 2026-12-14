@@ -42,6 +42,18 @@ button[hidden]{display:none}
 #op{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);padding:0 8px}
 #op[hidden]{display:none}
 #op input{width:110px;accent-color:var(--acc)}
+nav[hidden]{display:none}
+#mk{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 32px));background:var(--card);backdrop-filter:blur(10px);border-radius:16px;box-shadow:0 4px 24px #0002;padding:20px}
+#mk[hidden]{display:none}
+#mk h2{font-size:20px;font-weight:600;margin:0 0 4px}
+#mk p{margin:0 0 12px;color:var(--mut);font-size:14px}
+#mk label{display:block;font-size:14px;color:var(--mut);margin:10px 0 0}
+#mk input{display:block;width:100%;font:15px Geist,system-ui,sans-serif;color:var(--ink);background:light-dark(#fff,#111214);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px;margin-top:4px}
+#mk .row{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+#mk .row input{flex:1;margin:0}
+#mk .pri{background:var(--ink);color:var(--bg)}
+#mk a{color:var(--acc);font-weight:500}
+#mke{color:#d33;min-height:1.5em;margin:8px 0 0!important}
 @media(max-width:900px){#tip{display:none}#lay{max-height:calc(100% - 210px)}}
 </style>
 </head>
@@ -55,6 +67,15 @@ button[hidden]{display:none}
 <section id="lay" hidden aria-label="Slojevi">
  <h2>Slojevi <span><button id="lall">Svi</button><button id="lnone">Nijedan</button></span></h2>
  <div id="ll"></div>
+</section>
+<section id="mk" hidden aria-label="Napravi link">
+ <h2>Napravi link za model sa MEGA-e</h2>
+ <p>Na MEGA-i: desni klik na .glb fajl → Share / Get link (sa ključem) → kopiraj i nalepi ovde.</p>
+ <label>MEGA link do .glb fajla<input id="mkl" placeholder="https://mega.nz/file/…#…" autocomplete="off" spellcheck="false"></label>
+ <label>Naslov (nije obavezan)<input id="mkt" placeholder="npr. Kuhinja Petrović"></label>
+ <div class="row"><button id="mkb" class="pri">Napravi link</button></div>
+ <div class="row" id="mko" hidden><input id="mkr" readonly aria-label="Link za slanje"><button id="mkc">Kopiraj</button><a id="mka" target="_blank" rel="noopener">Otvori</a></div>
+ <p id="mke" role="status"></p>
 </section>
 <nav>
  <button id="b3d" aria-pressed="true">Perspektiva</button>
@@ -74,11 +95,13 @@ button[hidden]{display:none}
 {
 const $=id=>document.getElementById(id);
 const st=$('st'),cv=$('c');
-const q=new URLSearchParams(location.search);
+const q=new URLSearchParams(location.search),hq=new URLSearchParams(location.hash.slice(1));
+const megaRaw=(hq.get('mega')||'').trim();
 const name=(q.get('m')||'').trim().replace(/\.glb$/i,'');
 const okName=name&&/^[^\/\\?#]+$/.test(name)&&name[0]!=='.';
-const title=q.get('t')||name.replace(/[-_]+/g,' ');
-if(okName){$('ttl').textContent=title;document.title='MSD pregledač – '+title}
+const tParam=hq.get('t')||q.get('t');
+const setTitle=t=>{$('ttl').textContent=t;document.title='MSD pregledač – '+t};
+if(tParam)setTitle(tParam);else if(!megaRaw&&okName)setTitle(name.replace(/[-_]+/g,' '));
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
 R.setPixelRatio(Math.min(devicePixelRatio,2));
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -92,7 +115,7 @@ sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-8,right
 S.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.ShadowMaterial({opacity:0.12}));
 ground.rotation.x=-Math.PI/2;ground.position.y=-0.031;ground.receiveShadow=true;S.add(ground);
-let D=8;const parts=[],layers=new Map();
+let D=8,Rad=5;const parts=[],layers=new Map();
 const cut=new THREE.Plane(new THREE.Vector3(0,-1,0),1.15);
 const FRONT=/front/i;
 const meta=o=>{const u=o.userData.layer!==undefined?o.userData:(o.parent&&o.parent.userData)||{};
@@ -101,8 +124,7 @@ function avgColor(m){
   const c=m.color.clone();const img=m.map&&m.map.image;if(!img)return c;
   try{const k=document.createElement('canvas');k.width=k.height=1;const x=k.getContext('2d');x.drawImage(img,0,0,1,1);
     const d=x.getImageData(0,0,1,1).data;return new THREE.Color().setRGB(d[0]/255,d[1]/255,d[2]/255).convertSRGBToLinear()}catch(e){return c}}
-if(!okName)st.textContent='U linku nije naveden model (…/?m=ime-modela).';
-else new THREE.GLTFLoader().load('modeli/'+encodeURIComponent(name)+'.glb',g=>{
+function show(g){
   g.scene.traverse(o=>{
     if(!o.isMesh)return;
     const m=meta(o),p={o,orig:o.material,layer:m.layer,front:FRONT.test(m.layer)||FRONT.test(m.mat),on:true,fr:true};
@@ -114,23 +136,66 @@ else new THREE.GLTFLoader().load('modeli/'+encodeURIComponent(name)+'.glb',g=>{
   });
   S.add(g.scene);
   const b=new THREE.Box3().setFromObject(g.scene);b.getCenter(ctl.target);
-  const sz=b.getSize(new THREE.Vector3());D=Math.max(sz.x,sz.z,sz.y,0.5);
+  const sz=b.getSize(new THREE.Vector3());D=Math.max(sz.x,sz.z,sz.y,0.5);Rad=Math.max(sz.length()/2,0.3);
   ctl.target.y=Math.min(0.6,sz.y/2);cam.far=D*20;cam.near=D/2000;cam.updateProjectionMatrix();
   sun.position.multiplyScalar(Math.max(D/8,0.2));
   Object.assign(sun.shadow.camera,{left:-D,right:D,top:D,bottom:-D,far:D*6});sun.shadow.camera.updateProjectionMatrix();
   cut.constant=Math.min(1.15,sz.y*0.6);
   $('bfr').hidden=!parts.some(p=>p.front);
   buildLayers();st.textContent='';view('3d');
-},x=>{if(x.total)st.textContent='Učitavanje modela… '+Math.round(100*x.loaded/x.total)+' %'},
-e=>{st.textContent='Model „'+name+'“ nije pronađen.'});
+}
+const fail=m=>{st.textContent=m};
+const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('biblioteka za MEGA nije učitana'));document.head.appendChild(s)});
+/* "file/H!K" ili "folder/X!K/file/Y" -> pravi MEGA link */
+const megaUrl=p=>'https://mega.nz/'+p.replace('!','#');
+if(megaRaw){
+  st.textContent='Preuzimam model sa MEGA-e…';
+  loadScript('https://cdn.jsdelivr.net/npm/megajs@1.3.10/dist/main.browser-umd.js').then(async()=>{
+    const f=mega.File.fromURL(megaUrl(megaRaw));await f.loadAttributes();
+    if(f.directory)throw new Error('to je link do foldera – podeli link samog .glb fajla');
+    if(!tParam&&f.name)setTitle(f.name.replace(/\.glb$/i,''));
+    const chunks=[],tot=f.size||0;let got=0;
+    await new Promise((ok,no)=>{const s=f.download();
+      s.on('data',c=>{chunks.push(c);got+=c.length;if(tot)st.textContent='Preuzimam model sa MEGA-e… '+Math.round(100*got/tot)+' %'});
+      s.on('end',ok);s.on('error',no)});
+    const buf=new Uint8Array(got);let o=0;for(const c of chunks){buf.set(c,o);o+=c.length}
+    st.textContent='Pripremam model…';
+    new THREE.GLTFLoader().parse(buf.buffer,'',show,()=>fail('Fajl sa MEGA-e nije ispravan .glb model.'));
+  }).catch(e=>{const m=String(e.message||e);
+    fail(/ENOENT|EKEY|-9\b|-14\b/.test(m)?'Fajl nije pronađen na MEGA-i (obrisan je, ili link ili ključ više ne važi).'
+      :/EOVERQUOTA|-17\b|bandwidth|quota/i.test(m)?'MEGA je privremeno ograničila preuzimanje. Pokušaj ponovo kasnije.'
+      :'Model sa MEGA-e nije učitan: '+m)});
+}else if(okName){
+  new THREE.GLTFLoader().load('modeli/'+encodeURIComponent(name)+'.glb',show,
+    x=>{if(x.total)st.textContent='Učitavanje modela… '+Math.round(100*x.loaded/x.total)+' %'},
+    ()=>fail('Model „'+name+'“ nije pronađen.'));
+}else{
+  st.textContent='';$('mk').hidden=false;document.querySelector('nav').hidden=true;$('tip').hidden=true;
+  $('ttl').textContent='Link za model';
+  const toPath=u=>{let m;u=u.trim();
+    if(m=u.match(/mega\.(?:nz|co\.nz|io)\/(file|folder)\/([\w-]+)#([\w-]+)(\/file\/[\w-]+)?/))return m[1]+'/'+m[2]+'!'+m[3]+(m[4]||'');
+    if(m=u.match(/mega\.(?:nz|co\.nz|io)\/#!([\w-]+)!([\w-]+)/))return 'file/'+m[1]+'!'+m[2];
+    return null};
+  $('mkb').onclick=()=>{
+    const u=$('mkl').value,p=toPath(u);$('mko').hidden=true;
+    if(!p){$('mke').textContent=/mega\./.test(u)?'U linku nema ključa (deo posle #). Na MEGA-i izaberi link sa ključem.':'To nije MEGA link.';return}
+    const t=$('mkt').value.trim();
+    const link=location.origin+location.pathname+'#mega='+p+(t?'&t='+encodeURIComponent(t):'');
+    $('mke').textContent='';$('mkr').value=link;$('mka').href=link;$('mko').hidden=false;$('mkr').select();
+  };
+  $('mkc').onclick=()=>{$('mkr').select();(navigator.clipboard?navigator.clipboard.writeText($('mkr').value):Promise.reject()).then(
+    ()=>{$('mke').textContent='Link je kopiran.'},()=>{document.execCommand('copy');$('mke').textContent='Link je kopiran.'})};
+}
 
 /* pogledi */
 const btn={b3d:'3d',btop:'top',beye:'eye'};
 function press(id){for(const k in btn)$(k).setAttribute('aria-pressed',k===id)}
 function view(v){
   const t=ctl.target,k=D/8;
-  if(v==='3d'){cam.position.set(t.x-7*k,9.5*k,t.z+9*k);press('b3d')}
-  if(v==='top'){cam.position.set(t.x,16*k,t.z+0.01);press('btop')}
+  /* udaljenost tako da ceo model stane u kadar (i po širini na uskom ekranu) */
+  const f=Math.tan(THREE.MathUtils.degToRad(cam.fov/2)),fit=Rad*1.15/Math.min(f,f*cam.aspect);
+  if(v==='3d'){cam.position.copy(t).add(new THREE.Vector3(-7,9.5,9).setLength(fit));press('b3d')}
+  if(v==='top'){cam.position.set(t.x,t.y+fit,t.z+0.01);press('btop')}
   if(v==='eye'){cam.position.set(t.x-3.2*k,Math.min(1.6,D/4),t.z+3.2*k);press('beye')}
   cam.lookAt(t);ctl.update();
 }
