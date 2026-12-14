@@ -39,9 +39,23 @@ button[hidden]{display:none}
 #ll span{flex:1;overflow-wrap:anywhere}
 #ll b{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid var(--line)}
 #ll small{color:var(--mut);font-size:13px}
-#op{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);padding:0 8px}
-#op[hidden]{display:none}
-#op input{width:110px;accent-color:var(--acc)}
+.sl{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);padding:0 8px}
+.sl[hidden]{display:none}
+.sl input{width:110px;accent-color:var(--acc)}
+.sl output{min-width:6ch;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sm{display:none}
+@media(max-width:900px){#tip{display:none}#lay{max-height:calc(100% - 210px)}}
+@media(max-width:600px){
+ header{top:10px;left:10px;right:10px}
+ #brand{gap:10px}#brand img{width:42px}
+ #app{font-size:13px}h1{font-size:19px}header p{display:none}
+ nav{bottom:8px;gap:2px;padding:4px;border-radius:12px;max-width:calc(100% - 16px)}
+ nav i{display:none}
+ button{min-height:32px;padding:0 8px;font-size:13px;border-radius:8px}
+ .lg{display:none}.sm{display:inline}
+ .sl{font-size:12px;padding:0 4px;gap:6px;flex-basis:100%;justify-content:center}.sl input{flex:1;max-width:220px}
+ #lay{top:56px;max-height:calc(100% - 190px)}
+}
 nav[hidden]{display:none}
 #mk{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 32px));background:var(--card);backdrop-filter:blur(10px);border-radius:16px;box-shadow:0 4px 24px #0002;padding:20px}
 #mk[hidden]{display:none}
@@ -54,7 +68,6 @@ nav[hidden]{display:none}
 #mk .pri{background:var(--ink);color:var(--bg)}
 #mk a{color:var(--acc);font-weight:500}
 #mke{color:#d33;min-height:1.5em;margin:8px 0 0!important}
-@media(max-width:900px){#tip{display:none}#lay{max-height:calc(100% - 210px)}}
 </style>
 </head>
 <body>
@@ -78,13 +91,14 @@ nav[hidden]{display:none}
  <p id="mke" role="status"></p>
 </section>
 <nav>
- <button id="b3d" aria-pressed="true">Perspektiva</button>
+ <button id="b3d" aria-pressed="true"><span class="lg">Perspektiva</span><span class="sm">3D</span></button>
  <button id="btop" aria-pressed="false">Odozgo</button>
- <button id="beye" aria-pressed="false">U visini očiju</button>
+ <button id="beye" aria-pressed="false"><span class="lg">U visini očiju</span><span class="sm">Oči</span></button>
  <i></i>
  <button id="bwall" aria-pressed="false">Presek</button>
+ <label id="cutl" class="sl" hidden>visina <input id="cutr" type="range" min="0" max="3" step="0.01" value="1.15" aria-label="Visina preseka"><output id="cuto">115 cm</output></label>
  <button id="bx" aria-pressed="false">Providno</button>
- <label id="op" hidden>providnost <input id="opr" type="range" min="0.05" max="0.8" step="0.05" value="0.2" aria-label="Providnost"></label>
+ <label id="op" class="sl" hidden>providnost <input id="opr" type="range" min="0.05" max="0.8" step="0.05" value="0.2" aria-label="Providnost"></label>
  <button id="bfr" aria-pressed="true" hidden>Frontovi</button>
  <button id="blay" aria-pressed="false">Slojevi</button>
 </nav>
@@ -140,7 +154,8 @@ function show(g){
   ctl.target.y=Math.min(0.6,sz.y/2);cam.far=D*20;cam.near=D/2000;cam.updateProjectionMatrix();
   sun.position.multiplyScalar(Math.max(D/8,0.2));
   Object.assign(sun.shadow.camera,{left:-D,right:D,top:D,bottom:-D,far:D*6});sun.shadow.camera.updateProjectionMatrix();
-  cut.constant=Math.min(1.15,sz.y*0.6);
+  const cr=$('cutr');cr.min=Math.max(b.min.y,0).toFixed(2);cr.max=(b.max.y+0.01).toFixed(2);
+  cr.value=Math.min(1.15,b.min.y+sz.y*0.6).toFixed(2);
   $('bfr').hidden=!parts.some(p=>p.front);
   buildLayers();st.textContent='';view('3d');
 }
@@ -201,9 +216,11 @@ function view(v){
 }
 for(const k in btn)$(k).onclick=()=>view(btn[k]);
 
-/* presek */
+/* presek: sve iznad zadate visine se odseca */
 let low=false;
-$('bwall').onclick=()=>{low=!low;$('bwall').setAttribute('aria-pressed',low);R.clippingPlanes=low?[cut]:[]};
+function setCut(){cut.constant=+$('cutr').value;$('cuto').textContent=Math.round(cut.constant*100)+' cm'}
+$('bwall').onclick=()=>{low=!low;$('bwall').setAttribute('aria-pressed',low);$('cutl').hidden=!low;setCut();R.clippingPlanes=low?[cut]:[]};
+$('cutr').oninput=setCut;
 
 /* vidljivost: sloj + frontovi */
 function vis(){for(const p of parts)p.o.visible=p.on&&p.fr}
