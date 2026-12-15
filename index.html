@@ -155,8 +155,8 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.ShadowMater
 ground.rotation.x=-Math.PI/2;ground.position.y=-0.031;ground.receiveShadow=true;S.add(ground);
 let D=8,Rad=5;const parts=[],layers=new Map();
 const cut=new THREE.Plane(new THREE.Vector3(0,-1,0),1.15);
-/* dugme Frontovi: MDF (medijapan) + Univer-ABS + Univer-30 slojevi i materijali sa "front" */
-const FRONT=/front/i,FRONT_LAYER=/front|mdf|medijapan|univer[-_ ]?abs|univer[-_ ]?30\b/i;
+/* dugme Frontovi: samo po SLOJU – MDF (medijapan), Univer-ABS, Univer-30 (i sloj sa "front" u imenu) */
+const FRONT_LAYER=/front|mdf|medijapan|univer[-_ ]?abs|univer[-_ ]?30\b/i;
 const meta=o=>{const u=o.userData.layer!==undefined?o.userData:(o.parent&&o.parent.userData)||{};
   return {layer:u.layer||o.name||'?',mat:u.material||(o.material&&o.material.name)||'',
     glass:!!u.glass||!!(o.material&&o.material.transparent)}};
@@ -186,7 +186,7 @@ function realMat(mt,m){
 function show(g){
   g.scene.traverse(o=>{
     if(!o.isMesh)return;
-    const m=meta(o),p={o,orig:o.material,layer:m.layer,glass:m.glass,front:FRONT_LAYER.test(m.layer||'')||FRONT.test(m.mat||''),on:true,fr:true};
+    const m=meta(o),p={o,orig:o.material,layer:m.layer,glass:m.glass,front:FRONT_LAYER.test(m.layer||''),on:true,fr:true};
     realMat(o.material,m);
     if(m.glass){/* staklo: malo sjaja, iscrtava se posle ostalog */
       Object.assign(o.material,{roughness:0.05,metalness:0,envMapIntensity:1.2});o.renderOrder=2;}
