@@ -47,6 +47,9 @@ button[hidden]{display:none}
 .sm{display:none}
 #whint{position:fixed;left:50%;transform:translateX(-50%);top:90px;font-size:13px;color:var(--mut);background:var(--card);backdrop-filter:blur(10px);padding:6px 12px;border-radius:10px;text-align:center;max-width:calc(100% - 24px)}
 #whint[hidden],#joy[hidden],#tip[hidden]{display:none}
+/* šetnja: svetlo nebo iza prozora umesto tamne pozadine */
+body.walking{background:linear-gradient(#b9cfe0,#e3ebef 55%,#efece4)}
+body.walking header{background:var(--card);backdrop-filter:blur(10px);padding:6px 12px 6px 6px;border-radius:12px}
 #whint .mob{display:none}
 @media(pointer:coarse){#whint .pc{display:none}#whint .mob{display:inline}}
 #joy{position:fixed;left:20px;bottom:150px;width:120px;height:120px;border-radius:50%;background:#ffffff26;border:2px solid #ffffff55;backdrop-filter:blur(6px);touch-action:none;display:flex;align-items:center;justify-content:center}
@@ -110,6 +113,7 @@ nav[hidden]{display:none}
  <button id="bwall" aria-pressed="false">Presek</button>
  <div id="cutl" class="sl" hidden><span class="ax" role="group" aria-label="Osa preseka"><button data-ax="z" aria-pressed="true" title="Horizontalni presek (po visini)">Z</button><button data-ax="x" aria-pressed="false" title="Vertikalni presek po X osi">X</button><button data-ax="y" aria-pressed="false" title="Vertikalni presek po Y osi">Y</button></span><button id="cutf" aria-pressed="false" title="Okreni stranu koja se odseca" aria-label="Okreni stranu preseka">⇄</button><input id="cutr" type="range" min="0" max="3" step="0.01" value="1.15" aria-label="Položaj preseka"><output id="cuto">115 cm</output></div>
  <button id="bx" aria-pressed="false">Providno</button>
+ <label id="fovl" class="sl" hidden>ugao <input id="fovr" type="range" min="60" max="150" step="5" value="120" aria-label="Ugao gledanja u šetnji"><output id="fovo">120°</output></label>
  <label id="op" class="sl" hidden>providnost <input id="opr" type="range" min="0.05" max="0.8" step="0.05" value="0.2" aria-label="Providnost"></label>
  <button id="bed" aria-pressed="true">Ivice</button>
  <button id="bfr" aria-pressed="true" hidden>Frontovi</button>
@@ -118,6 +122,7 @@ nav[hidden]{display:none}
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -136,10 +141,13 @@ R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.
 const S=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(40,1,0.05,200);
 const ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.495;
+/* realno svetlo: okolina (soba sa prozorima) daje meko svetlo i odsjaje na hromu, staklu, lakiranim frontovima */
+const mobile=matchMedia('(pointer:coarse)').matches;
+if(THREE.RoomEnvironment){const pm=new THREE.PMREMGenerator(R);S.environment=pm.fromScene(new THREE.RoomEnvironment(),0.04).texture;pm.dispose()}
 /* manje ravnomerno svetlo -> strane elemenata imaju različite nijanse (kontrast belog) */
-S.add(new THREE.HemisphereLight(0xffffff,0x6f675c,0.55));
-const sun=new THREE.DirectionalLight(0xfff3e0,1.35);sun.position.set(-6,12,8);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:40});sun.shadow.bias=-0.0005;
+S.add(new THREE.HemisphereLight(0xffffff,0x6f675c,S.environment?0.22:0.55));
+const sun=new THREE.DirectionalLight(0xfff1dc,S.environment?1.15:1.35);sun.position.set(-6,12,8);sun.castShadow=true;
+sun.shadow.mapSize.set(mobile?2048:4096,mobile?2048:4096);Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:40});sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.01;sun.shadow.radius=3;
 S.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.ShadowMaterial({opacity:0.12}));
 ground.rotation.x=-Math.PI/2;ground.position.y=-0.031;ground.receiveShadow=true;S.add(ground);
@@ -153,12 +161,32 @@ function avgColor(m){
   const c=m.color.clone();const img=m.map&&m.map.image;if(!img)return c;
   try{const k=document.createElement('canvas');k.width=k.height=1;const x=k.getContext('2d');x.drawImage(img,0,0,1,1);
     const d=x.getImageData(0,0,1,1).data;return new THREE.Color().setRGB(d[0]/255,d[1]/255,d[2]/255).convertSRGBToLinear()}catch(e){return c}}
+/* realniji materijali po imenu materijala / sloja iz AutoCAD-a */
+function realMat(mt,m){
+  const n=(m.mat+' '+m.layer).toLowerCase(),has=r=>r.test(n);
+  let r=0.7,mtl=0,env=0.7;
+  if(has(/chrome|hrom|inox|metal|alu|steel|čelik|celik|nikl|mesing|brass|ručk|ruck|nogic|sark|šark/)){r=0.22;mtl=1;env=1}
+  else if(has(/ogledal|mirror/)){r=0.02;mtl=1;env=1.1}
+  else if(has(/crno staklo|black glass|keram|ceram/)){r=0.08;env=1.1}
+  else if(has(/sjaj|gloss|lak|lacq|akril|acryl/)){r=0.18;env=0.9}
+  else if(has(/belatehn|ice white|frižid|frizid|rern|aparat/)){r=0.3;env=0.85}
+  else if(has(/radna|ploca|ploča|hpl|kvarc|quartz|granit|mermer|marble/)){r=0.4;env=0.8}
+  else if(has(/parket|hrast|oak|maple|javor|orah|walnut|bukv|drvo|wood|furnir|st22|h\d{4}/)){r=0.55;env=0.7}
+  else if(has(/zid|wall|malter|plafon|ceiling/)){r=0.95;env=0.5}
+  else if(has(/univer|mdf|medijapan|front|mat|lesonit/)){r=0.62;env=0.7}
+  else if(has(/tkanin|fabric|stof|platno|textile|koža|koza|leather/)){r=0.9;env=0.4}
+  Object.assign(mt,{roughness:r,metalness:mtl,envMapIntensity:env});
+  if(mtl){/* metal bez okoline izgleda crno - zato samo kad ima okoline */
+    if(!S.environment)mt.metalness=0.3;
+    mt.color.multiplyScalar(0.95);}
+}
 function show(g){
   g.scene.traverse(o=>{
     if(!o.isMesh)return;
     const m=meta(o),p={o,orig:o.material,layer:m.layer,glass:m.glass,front:FRONT.test(m.layer)||FRONT.test(m.mat),on:true,fr:true};
+    realMat(o.material,m);
     if(m.glass){/* staklo: malo sjaja, iscrtava se posle ostalog */
-      Object.assign(o.material,{roughness:0.08,metalness:0});o.renderOrder=2;}
+      Object.assign(o.material,{roughness:0.05,metalness:0,envMapIntensity:1.2});o.renderOrder=2;}
     o.castShadow=!o.material.transparent;o.receiveShadow=true;
     if(o.material.transparent)o.material.depthWrite=false;
     /* površine malo "unazad" da ivice ne trepere */
@@ -253,7 +281,7 @@ function freeSpot(c){
   for(const q of cand.slice(0,400)){
     rc.set(new V(q.x,BB.max.y+1,q.z),down);rc.far=Infinity;
     const h=rc.intersectObjects(objs,false)[0];
-    if(h&&h.point.y>fl+0.2)continue;          /* nešto stoji iznad poda */
+    if(!h||h.point.y>fl+0.2)continue;         /* mora biti pod ispod, a ništa iznad njega */
     const eye=new V(q.x,fl+1.1,q.z);rc.far=0.7;
     if(dirs.some(d=>{rc.set(eye,d);return rc.intersectObjects(objs,false).length>0}))continue;
     return q;
@@ -271,7 +299,8 @@ function openYaw(p){
 function setWalk(on){
   walk=on;$('bwalk').setAttribute('aria-pressed',on);$('whint').hidden=!on;$('joy').hidden=!(on&&touch);
   if(!touch)$('tip').hidden=on;
-  ctl.enabled=!on;
+  document.body.classList.toggle('walking',on);$('fovl').hidden=!on;
+  ctl.enabled=!on;cam.fov=on?walkFov():40;cam.updateProjectionMatrix();
   if(on){
     const dir=new THREE.Vector3();cam.getWorldDirection(dir);dir.y=0;
     if(dir.lengthSq()<1e-6)dir.set(0,0,-1);dir.normalize();
@@ -409,7 +438,19 @@ function buildLayers(){
 }
 $('blay').onclick=()=>{const h=!$('lay').hidden;$('lay').hidden=h;$('blay').setAttribute('aria-pressed',!h)};
 
-function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+/* šetnja: širokougaono, podrazumevano 120° (kao širokougaoni objektiv, ivice se izdužuju);
+   klizač "ugao" 60-150°, pamti se u pregledaču */
+let WALK_H=120;try{WALK_H=+localStorage.getItem('msdFov')||120}catch(e){}
+$('fovr').value=WALK_H;$('fovo').textContent=WALK_H+'°';
+$('fovr').oninput=e=>{WALK_H=+e.target.value;$('fovo').textContent=WALK_H+'°';
+  try{localStorage.setItem('msdFov',WALK_H)}catch(_){}
+  if(walk){cam.fov=walkFov();cam.updateProjectionMatrix()}};
+/* slajder ne sme da pokreće pogled/kretanje */
+$('fovr').addEventListener('keydown',e=>e.stopPropagation());
+/* ugao sa klizača važi za dužu stranu ekrana (vodoravno na računaru, uspravno na uspravnom telefonu) */
+function walkFov(){const H=WALK_H;
+  return cam.aspect>=1?2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(H/2))/cam.aspect)):H}
+function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=walk?walkFov():40;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 const clock=new THREE.Clock();
 R.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),0.1);if(walk)stepWalk(dt);else ctl.update();R.render(S,cam)});
