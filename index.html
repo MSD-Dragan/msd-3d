@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#141517,#e9eaec);--mut:light-dark(#5b5e63,#9a9da3);--card:light-dark(#ffffffdd,#1d1f22dd);--line:light-dark(#0000001a,#ffffff1f);--acc:#ff4f00}
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#141517,#e9eaec);--mut:light-dark(#5b5e63,#9a9da3);--card:light-dark(#ffffffdd,#1d1f22dd);--card50:light-dark(#ffffff80,#1d1f2280);--line:light-dark(#0000001a,#ffffff1f);--acc:#ff4f00}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -22,7 +22,7 @@ header{position:fixed;top:16px;left:16px;right:16px;pointer-events:none;display:
 h1{font-weight:600;font-size:clamp(22px,4vw,34px);line-height:1.05;margin:0}
 header p{margin:6px 0 0;color:var(--mut);font-size:14px;max-width:44ch}
 #st{font-size:14px;color:var(--mut)}
-nav{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;background:var(--card);backdrop-filter:blur(10px);padding:6px;border-radius:14px;box-shadow:0 4px 24px #0002;max-width:calc(100% - 24px)}
+nav{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;background:var(--card50);backdrop-filter:blur(10px);padding:6px;border-radius:14px;box-shadow:0 4px 24px #0002;max-width:calc(100% - 24px)}
 nav i{width:1px;background:var(--line);margin:6px 2px}
 button{font:500 15px Geist,system-ui,sans-serif;color:var(--ink);background:transparent;border:0;border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
 button:hover{background:light-dark(#0000000d,#ffffff14)}
@@ -49,10 +49,10 @@ button[hidden]{display:none}
 #whint[hidden],#joy[hidden],#tip[hidden]{display:none}
 /* šetnja: svetlo nebo iza prozora umesto tamne pozadine */
 body.walking{background:linear-gradient(#b9cfe0,#e3ebef 55%,#efece4)}
-body.walking header{background:var(--card);backdrop-filter:blur(10px);padding:6px 12px 6px 6px;border-radius:12px}
+body.walking header{background:var(--card50);backdrop-filter:blur(10px);padding:6px 12px 6px 6px;border-radius:12px}
 #whint .mob{display:none}
 @media(pointer:coarse){#whint .pc{display:none}#whint .mob{display:inline}}
-#joy{position:fixed;left:20px;bottom:150px;width:120px;height:120px;border-radius:50%;background:#ffffff26;border:2px solid #ffffff55;backdrop-filter:blur(6px);touch-action:none;display:flex;align-items:center;justify-content:center}
+#joy{position:fixed;left:4px;bottom:150px;width:120px;height:120px;border-radius:50%;background:#ffffff26;border:2px solid #ffffff55;backdrop-filter:blur(6px);touch-action:none;display:flex;align-items:center;justify-content:center}
 #knob{width:52px;height:52px;border-radius:50%;background:#ffffffcc;box-shadow:0 2px 8px #0005;pointer-events:none}
 .ax{display:flex;gap:2px}
 .sl button{min-height:34px;min-width:34px;padding:0 8px;font-size:14px}
@@ -98,8 +98,9 @@ nav[hidden]{display:none}
 </section>
 <section id="mk" hidden aria-label="Napravi link">
  <h2>Napravi link za model sa MEGA-e</h2>
- <p>Na MEGA-i: desni klik na .glb fajl → Share / Get link (sa ključem) → kopiraj i nalepi ovde.</p>
- <label>MEGA link do .glb fajla<input id="mkl" placeholder="https://mega.nz/file/…#…" autocomplete="off" spellcheck="false"></label>
+ <p>Najbolje: na MEGA-i desni klik na <b>folder</b> sa modelom → Share / Get link (sa ključem). Link do foldera uvek prikazuje najnoviju verziju modela; link do samog fajla ostaje na verziji od kada je napravljen.</p>
+ <label>MEGA link (folder ili .glb fajl)<input id="mkl" placeholder="https://mega.nz/folder/…#…" autocomplete="off" spellcheck="false"></label>
+ <label>Ime .glb fajla u folderu (npr. kuhinja2.3.glb)<input id="mkf" placeholder="nije potrebno ako je u folderu samo jedan model" autocomplete="off" spellcheck="false"></label>
  <label>Naslov (nije obavezan)<input id="mkt" placeholder="npr. Kuhinja Petrović"></label>
  <div class="row"><button id="mkb" class="pri">Napravi link</button></div>
  <div class="row" id="mko" hidden><input id="mkr" readonly aria-label="Link za slanje"><button id="mkc">Kopiraj</button><a id="mka" target="_blank" rel="noopener">Otvori</a></div>
@@ -132,6 +133,7 @@ const megaRaw=(hq.get('mega')||'').trim();
 const name=(q.get('m')||'').trim().replace(/\.glb$/i,'');
 const okName=name&&/^[^\/\\?#]+$/.test(name)&&name[0]!=='.';
 const tParam=hq.get('t')||q.get('t');
+const fName=(hq.get('f')||'').trim();
 const setTitle=t=>{$('ttl').textContent=t;document.title='MSD pregledač – '+t};
 if(tParam)setTitle(tParam);else if(!megaRaw&&okName)setTitle(name.replace(/[-_]+/g,' '));
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
@@ -214,8 +216,17 @@ const megaUrl=p=>'https://mega.nz/'+p.replace('!','#');
 if(megaRaw){
   st.textContent='Preuzimam model sa MEGA-e…';
   loadScript('https://cdn.jsdelivr.net/npm/megajs@1.3.10/dist/main.browser-umd.js').then(async()=>{
-    const f=mega.File.fromURL(megaUrl(megaRaw));await f.loadAttributes();
-    if(f.directory)throw new Error('to je link do foldera – podeli link samog .glb fajla');
+    let f=mega.File.fromURL(megaUrl(megaRaw));await f.loadAttributes();
+    if(f.directory){
+      /* link do foldera: uvek vidi najnoviju verziju fajla (link do fajla ostaje na staroj verziji) */
+      const all=[],walk=d=>(d.children||[]).forEach(c=>c.directory?walk(c):all.push(c));walk(f);
+      const glbs=all.filter(c=>/\.glb$/i.test(c.name||''));
+      const want=(fName||'').toLowerCase().replace(/\.glb$/i,'');
+      const hits=want?glbs.filter(c=>c.name.toLowerCase().replace(/\.glb$/i,'')===want):glbs;
+      if(!hits.length)throw new Error(want?'u folderu nema fajla „'+fName+'“':'u folderu nema .glb fajla');
+      if(hits.length>1&&!want)throw new Error('u folderu ima više modela ('+hits.map(c=>c.name).join(', ')+') – u linku navedi ime fajla');
+      f=hits.sort((a,b)=>(b.timestamp||0)-(a.timestamp||0))[0];
+    }
     if(!tParam&&f.name)setTitle(f.name.replace(/\.glb$/i,''));
     const chunks=[],tot=f.size||0;let got=0;
     await new Promise((ok,no)=>{const s=f.download();
@@ -242,8 +253,8 @@ if(megaRaw){
   $('mkb').onclick=()=>{
     const u=$('mkl').value,p=toPath(u);$('mko').hidden=true;
     if(!p){$('mke').textContent=/mega\./.test(u)?'U linku nema ključa (deo posle #). Na MEGA-i izaberi link sa ključem.':'To nije MEGA link.';return}
-    const t=$('mkt').value.trim();
-    const link=location.origin+location.pathname+'#mega='+p+(t?'&t='+encodeURIComponent(t):'');
+    const t=$('mkt').value.trim(),fn=p.startsWith('folder/')&&!p.includes('/file/')?$('mkf').value.trim():'';
+    const link=location.origin+location.pathname+'#mega='+p+(fn?'&f='+encodeURIComponent(fn):'')+(t?'&t='+encodeURIComponent(t):'');
     $('mke').textContent='';$('mkr').value=link;$('mka').href=link;$('mko').hidden=false;$('mkr').select();
   };
   $('mkc').onclick=()=>{$('mkr').select();(navigator.clipboard?navigator.clipboard.writeText($('mkr').value):Promise.reject()).then(
@@ -296,10 +307,12 @@ function openYaw(p){
     if(dist>best){best=dist;by=a}}
   return by;
 }
+/* krug za šetnju: skroz levo, odmah iznad dugmića */
+function placeJoy(){const n=document.querySelector('nav');if(n)$('joy').style.bottom=(innerHeight-n.getBoundingClientRect().top+6)+'px'}
 function setWalk(on){
   walk=on;$('bwalk').setAttribute('aria-pressed',on);$('whint').hidden=!on;$('joy').hidden=!(on&&touch);
   if(!touch)$('tip').hidden=on;
-  document.body.classList.toggle('walking',on);$('fovl').hidden=!on;
+  document.body.classList.toggle('walking',on);$('fovl').hidden=!on;placeJoy();
   ctl.enabled=!on;cam.fov=on?walkFov():40;cam.updateProjectionMatrix();
   if(on){
     const dir=new THREE.Vector3();cam.getWorldDirection(dir);dir.y=0;
@@ -450,7 +463,7 @@ $('fovr').addEventListener('keydown',e=>e.stopPropagation());
 /* ugao sa klizača važi za dužu stranu ekrana (vodoravno na računaru, uspravno na uspravnom telefonu) */
 function walkFov(){const H=WALK_H;
   return cam.aspect>=1?2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(H/2))/cam.aspect)):H}
-function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=walk?walkFov():40;cam.updateProjectionMatrix()}
+function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=walk?walkFov():40;cam.updateProjectionMatrix();placeJoy()}
 addEventListener('resize',size);size();
 const clock=new THREE.Clock();
 R.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),0.1);if(walk)stepWalk(dt);else ctl.update();R.render(S,cam)});
