@@ -52,6 +52,15 @@ body.walking{background:linear-gradient(#b9cfe0,#e3ebef 55%,#efece4)}
 body.walking header{background:var(--card50);backdrop-filter:blur(10px);padding:6px 12px 6px 6px;border-radius:12px}
 #whint .mob{display:none}
 @media(pointer:coarse){#whint .pc{display:none}#whint .mob{display:inline}}
+/* merenje */
+#mhint{position:fixed;left:50%;transform:translateX(-50%);top:90px;font-size:13px;color:var(--ink);background:var(--card);backdrop-filter:blur(10px);padding:4px 4px 4px 12px;border-radius:10px;display:flex;gap:8px;align-items:center;max-width:calc(100% - 24px);box-shadow:0 2px 12px #0002}
+#mhint[hidden]{display:none}
+#mhint button{min-height:30px;font-size:13px;padding:0 10px}
+#mlay{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.mp{position:absolute;left:0;top:0;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--acc);border:2px solid #fff;box-shadow:0 0 4px #0009}
+.mp.f{width:9px;height:9px;margin:-4.5px 0 0 -4.5px;background:#fff;border-color:var(--acc)}
+.ml{position:absolute;left:0;top:0;transform:translate(-50%,-50%);background:var(--acc);color:#fff;font:600 14px Geist,system-ui,sans-serif;padding:3px 9px;border-radius:8px;white-space:nowrap;box-shadow:0 2px 8px #0005;text-align:center;line-height:1.25}
+.ml small{display:block;font-weight:500;font-size:11px;opacity:.92}
 #joy{position:fixed;left:4px;bottom:150px;width:120px;height:120px;border-radius:50%;background:#ffffff26;border:2px solid #ffffff55;backdrop-filter:blur(6px);touch-action:none;display:flex;align-items:center;justify-content:center}
 #knob{width:52px;height:52px;border-radius:50%;background:#ffffffcc;box-shadow:0 2px 8px #0005;pointer-events:none}
 .ax{display:flex;gap:2px}
@@ -92,6 +101,8 @@ nav[hidden]{display:none}
 <div id="tip">Levi taster: rotacija · desni: pomeranje · točkić: zum</div>
 <div id="whint" hidden><span class="pc">W A S D / strelice: kretanje · prevuci mišem: pogled · Shift: brže · R/F: gore-dole · Esc: izlaz</span><span class="mob">Palica levo: napred-nazad i okret · prevuci prstom: pogled</span></div>
 <div id="joy" hidden aria-label="Palica za kretanje"><div id="knob"></div></div>
+<div id="mlay"></div>
+<div id="mhint" hidden><span id="mtx" aria-live="polite"></span><button id="mclr">Obriši</button></div>
 <section id="lay" hidden aria-label="Slojevi">
  <h2>Slojevi <span><button id="lall">Svi</button><button id="lnone">Nijedan</button></span></h2>
  <div id="ll"></div>
@@ -119,6 +130,7 @@ nav[hidden]{display:none}
  <button id="bed" aria-pressed="true">Ivice</button>
  <button id="bfr" aria-pressed="true" hidden>Frontovi</button>
  <button id="blay" aria-pressed="false">Slojevi</button>
+ <button id="bmeas" aria-pressed="false" title="Merenje rastojanja između dve tačke">Premeri</button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
@@ -452,6 +464,67 @@ function buildLayers(){
 }
 $('blay').onclick=()=>{const h=!$('lay').hidden;$('lay').hidden=h;$('blay').setAttribute('aria-pressed',!h)};
 
+/* MERENJE: dva klika na model -> rastojanje u mm.
+   Tačka se "lepi" za ugao (temena) ili pravu ivicu ako je klik blizu; inače je tačka na površini. */
+let meas=false,mPend=null;const mList=[],ML=$('mlay');
+const mMat=new THREE.LineBasicMaterial({color:0xff4f00,depthTest:false,transparent:true});
+function mDot(k){const d=document.createElement('i');d.className='mp '+k;ML.appendChild(d);return d}
+function mHint(s){$('mtx').textContent=s}
+const tapWord=touch?'Dodirni':'Klikni';
+function mReset(){for(const m of mList){S.remove(m.line);m.line.geometry.dispose();m.da.remove();m.db.remove();m.lab.remove()}
+  mList.length=0;if(mPend){mPend.d.remove();mPend=null}}
+function setMeas(on){meas=on;$('bmeas').setAttribute('aria-pressed',on);$('mhint').hidden=!on;cv.style.cursor=on?'crosshair':'';
+  if(on){$('whint').hidden=true;mHint(tapWord+' prvu tačku (hvata uglove i ivice)')}else mReset()}
+$('bmeas').onclick=()=>{if(BB)setMeas(!meas)};
+$('mclr').onclick=()=>{mReset();mHint(tapWord+' prvu tačku')};
+const V3=THREE.Vector3;
+function toScr(v){const r=cv.getBoundingClientRect(),p=v.clone().project(cam);return {x:(p.x+1)/2*r.width+r.left,y:(1-p.y)/2*r.height+r.top,z:p.z}}
+function pick(ev){
+  const r=cv.getBoundingClientRect(),rc=new THREE.Raycaster();
+  rc.setFromCamera(new THREE.Vector2((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1),cam);
+  const objs=parts.filter(p=>p.o.visible).map(p=>p.o);
+  const h=rc.intersectObjects(objs,false).find(h=>!low||cut.distanceToPoint(h.point)>=-1e-4); /* odsečeno presekom se ne meri */
+  if(!h||!h.face)return null;
+  const o=h.object,pos=o.geometry.attributes.position,f=h.face;
+  const vs=[f.a,f.b,f.c].map(i=>new V3().fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld));
+  const th=touch?24:12,dd=v=>{const s=toScr(v);return Math.hypot(s.x-ev.clientX,s.y-ev.clientY)};
+  let best=null,bd=th;
+  for(const v of vs){const d=dd(v);if(d<bd){bd=d;best=v}}
+  if(best)return {p:best,k:'v'};
+  /* ivica: samo prave ivice po osama (dijagonale trouglova nisu prave ivice) */
+  bd=th*0.8;
+  for(let i=0;i<3;i++){const a=vs[i],b=vs[(i+1)%3],u=b.clone().sub(a).normalize();
+    if(Math.max(Math.abs(u.x),Math.abs(u.y),Math.abs(u.z))<0.999)continue;
+    const q=new THREE.Line3(a,b).closestPointToPoint(h.point,true,new V3()),d=dd(q);if(d<bd){bd=d;best=q}}
+  if(best)return {p:best,k:'v'};
+  return {p:h.point.clone(),k:'f'};
+}
+const mm=x=>Math.round(Math.abs(x)*1000);
+function mClick(ev){
+  const q=pick(ev);if(!q){mHint('Nema modela na tom mestu – '+tapWord.toLowerCase()+' na deo');return}
+  if(!mPend){mPend={p:q.p,d:mDot(q.k)};mHint(tapWord+' drugu tačku');return}
+  const a=mPend.p,b=q.p,line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),mMat);
+  line.renderOrder=10;line.raycast=()=>{};S.add(line);
+  const lab=document.createElement('div');lab.className='ml';
+  /* komponente u AutoCAD osama: X = x, Y = -z, Z = y */
+  const dx=mm(b.x-a.x),dy=mm(b.z-a.z),dz=mm(b.y-a.y),nz=[dx,dy,dz].filter(v=>v>=1).length;
+  lab.innerHTML=mm(a.distanceTo(b))+' mm'+(nz>1?`<small>X ${dx} · Y ${dy} · Z ${dz}</small>`:'');
+  ML.appendChild(lab);
+  mList.push({a,b,line,da:mPend.d,db:mDot(q.k),lab});mPend=null;
+  mHint(mm(a.distanceTo(b))+' mm · '+tapWord.toLowerCase()+' za novo merenje');
+}
+/* klik = pritisak bez pomeranja (prevlačenje i dalje okreće model) */
+let mDown=null;
+cv.addEventListener('pointerdown',e=>{if(meas&&e.isPrimary&&e.button===0)mDown={x:e.clientX,y:e.clientY,t:performance.now()}});
+cv.addEventListener('pointerup',e=>{if(!meas||!mDown)return;const d=mDown;mDown=null;
+  if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<(touch?10:5)&&performance.now()-d.t<700)mClick(e)});
+addEventListener('keydown',e=>{if(meas&&e.code==='Escape'&&mPend){mPend.d.remove();mPend=null;mHint(tapWord+' prvu tačku')}});
+function place(el,v){const s=toScr(v);if(s.z>1||s.z<-1){el.style.display='none';return}
+  el.style.display='';el.style.transform=`translate(${s.x}px,${s.y}px)`+(el.className==='ml'?' translate(-50%,-50%)':'')}
+function updMeas(){if(!meas)return;
+  for(const m of mList){place(m.da,m.a);place(m.db,m.b);place(m.lab,m.a.clone().add(m.b).multiplyScalar(0.5))}
+  if(mPend)place(mPend.d,mPend.p)}
+
 /* šetnja: širokougaono, podrazumevano 120° (kao širokougaoni objektiv, ivice se izdužuju);
    klizač "ugao" 60-150°, pamti se u pregledaču */
 let WALK_H=120;try{WALK_H=+localStorage.getItem('msdFov')||120}catch(e){}
@@ -467,7 +540,7 @@ function walkFov(){const H=WALK_H;
 function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=walk?walkFov():40;cam.updateProjectionMatrix();placeJoy()}
 addEventListener('resize',size);size();
 const clock=new THREE.Clock();
-R.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),0.1);if(walk)stepWalk(dt);else ctl.update();R.render(S,cam)});
+R.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),0.1);if(walk)stepWalk(dt);else ctl.update();R.render(S,cam);updMeas()});
 }
 </script>
 </body>
