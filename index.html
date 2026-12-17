@@ -22,10 +22,12 @@ header{position:fixed;top:16px;left:16px;right:16px;pointer-events:none;display:
 h1{font-weight:600;font-size:clamp(22px,4vw,34px);line-height:1.05;margin:0}
 header p{margin:6px 0 0;color:var(--mut);font-size:14px;max-width:44ch}
 #st{font-size:14px;color:var(--mut)}
-nav{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;display:flex;flex-direction:column;gap:6px;background:var(--card50);backdrop-filter:blur(10px);padding:6px;border-radius:14px;box-shadow:0 4px 24px #0002;max-width:calc(100% - 24px)}
+nav{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;display:flex;flex-direction:column;gap:6px;background:light-dark(#ffffff38,#1d1f2238);padding:6px;border-radius:14px;box-shadow:0 4px 24px #0002;max-width:calc(100% - 24px)}
 nav i{width:1px;align-self:stretch;background:var(--line);margin:6px 2px}
 nav .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center}
 nav .row[hidden]{display:none}
+/* providan meni bez zamućenja: senka oko slova da se tekst čita i preko svetlog modela */
+nav button:not([aria-pressed=true]),nav .sl{text-shadow:0 0 2px light-dark(#fff,#000),0 0 6px light-dark(#fffc,#000c)}
 /* podmeni Prikaz: otvara se iznad glavnih dugmića */
 #sub{padding-bottom:6px;border-bottom:1px solid var(--line)}
 #bview[aria-expanded=true]{background:light-dark(#0000001a,#ffffff26)}
@@ -147,7 +149,7 @@ nav[hidden]{display:none}
   <button id="btop" aria-pressed="false">Osnova</button>
   <button id="bmeas" aria-pressed="false" title="Merenje rastojanja između dve tačke">Izmeri</button>
   <button id="bview" aria-expanded="false" aria-controls="sub">Prikaz <span class="car">▴</span></button>
-  <label id="fovl" class="sl" hidden>ugao <input id="fovr" type="range" min="60" max="150" step="5" value="120" aria-label="Ugao gledanja u šetnji"><output id="fovo">120°</output></label>
+  <label id="fovl" class="sl" hidden>ugao <input id="fovr" type="range" min="60" max="150" step="5" value="90" aria-label="Ugao gledanja u šetnji"><output id="fovo">90°</output></label>
  </div>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
@@ -553,12 +555,12 @@ function updMeas(){if(!meas)return;
   for(const m of mList){place(m.da,m.a);place(m.db,m.b);place(m.lab,m.a.clone().add(m.b).multiplyScalar(0.5))}
   if(mPend)place(mPend.d,mPend.p)}
 
-/* šetnja: širokougaono, podrazumevano 120° (kao širokougaoni objektiv, ivice se izdužuju);
+/* šetnja: širokougaono, podrazumevano 90° (kao širokougaoni objektiv, ivice se izdužuju);
    klizač "ugao" 60-150°, pamti se u pregledaču */
-let WALK_H=120;try{WALK_H=+localStorage.getItem('msdFov')||120}catch(e){}
+let WALK_H=90;try{WALK_H=+localStorage.getItem('msdFov2')||90}catch(e){}
 $('fovr').value=WALK_H;$('fovo').textContent=WALK_H+'°';
 $('fovr').oninput=e=>{WALK_H=+e.target.value;$('fovo').textContent=WALK_H+'°';
-  try{localStorage.setItem('msdFov',WALK_H)}catch(_){}
+  try{localStorage.setItem('msdFov2',WALK_H)}catch(_){}
   if(walk){cam.fov=walkFov();cam.updateProjectionMatrix()}};
 /* slajder ne sme da pokreće pogled/kretanje */
 $('fovr').addEventListener('keydown',e=>e.stopPropagation());
