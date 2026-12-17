@@ -53,7 +53,7 @@ button[hidden]{display:none}
 .sl output{min-width:6ch;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sm{display:none}
 #whint{position:fixed;left:50%;transform:translateX(-50%);top:90px;font-size:13px;color:var(--mut);background:var(--card);backdrop-filter:blur(10px);padding:6px 12px;border-radius:10px;text-align:center;max-width:calc(100% - 24px)}
-#whint[hidden],#joy[hidden],#tip[hidden]{display:none}
+#whint[hidden],#joy[hidden],#joy2[hidden],#tip[hidden]{display:none}
 /* šetnja: svetlo nebo iza prozora umesto tamne pozadine */
 body.walking{background:linear-gradient(#b9cfe0,#e3ebef 55%,#efece4)}
 body.walking header{background:var(--card50);backdrop-filter:blur(10px);padding:6px 12px 6px 6px;border-radius:12px}
@@ -68,8 +68,12 @@ body.walking header{background:var(--card50);backdrop-filter:blur(10px);padding:
 .mp.f{width:9px;height:9px;margin:-4.5px 0 0 -4.5px;background:#fff;border-color:var(--acc)}
 .ml{position:absolute;left:0;top:0;transform:translate(-50%,-50%);background:var(--acc);color:#fff;font:600 14px Geist,system-ui,sans-serif;padding:3px 9px;border-radius:8px;white-space:nowrap;box-shadow:0 2px 8px #0005;text-align:center;line-height:1.25}
 .ml small{display:block;font-weight:500;font-size:11px;opacity:.92}
-#joy{position:fixed;left:4px;bottom:150px;width:120px;height:120px;border-radius:50%;background:#ffffff26;border:2px solid #ffffff55;backdrop-filter:blur(6px);touch-action:none;display:flex;align-items:center;justify-content:center}
-#knob{width:52px;height:52px;border-radius:50%;background:#ffffffcc;box-shadow:0 2px 8px #0005;pointer-events:none}
+#joy,#joy2{position:fixed;left:4px;bottom:150px;width:60px;height:60px;border-radius:50%;background:#ffffff26;border:2px solid #ffffff55;backdrop-filter:blur(6px);touch-action:none;display:flex;align-items:center;justify-content:center}
+#joy2{left:auto;right:4px}
+.ar{position:absolute;font-size:8px;line-height:1;color:#fff;opacity:.9;pointer-events:none;text-shadow:0 0 3px #0008}
+.ar.u{top:3px;left:50%;transform:translateX(-50%)}.ar.d{bottom:3px;left:50%;transform:translateX(-50%)}
+.ar.l{left:4px;top:50%;transform:translateY(-50%)}.ar.r{right:4px;top:50%;transform:translateY(-50%)}
+#knob,#knob2{width:26px;height:26px;border-radius:50%;background:#ffffffcc;box-shadow:0 2px 8px #0005;pointer-events:none}
 .ax{display:flex;gap:2px}
 .sl button{min-height:34px;min-width:34px;padding:0 8px;font-size:14px}
 .ax button[aria-pressed=true]{background:var(--acc);color:#fff}
@@ -107,8 +111,9 @@ nav[hidden]{display:none}
  <div id="st">Učitavanje modela…</div>
 </header>
 <div id="tip">Levi taster: rotacija · desni: pomeranje · točkić: zum</div>
-<div id="whint" hidden><span class="pc">W A S D / strelice: kretanje · prevuci mišem: pogled · Shift: brže · R/F: gore-dole · Esc: izlaz</span><span class="mob">Palica levo: napred-nazad i okret · prevuci prstom: pogled</span></div>
+<div id="whint" hidden><span class="pc">W A S D / strelice: kretanje · prevuci mišem: pogled · desni taster: gore-dole i levo-desno · Shift: brže · R/F: gore-dole · Esc: izlaz</span><span class="mob">Leva palica: napred-nazad i okret · desna: gore-dole i levo-desno · prevuci prstom: pogled</span></div>
 <div id="joy" hidden aria-label="Palica za kretanje"><div id="knob"></div></div>
+<div id="joy2" hidden aria-label="Palica za pomeranje gore-dole i levo-desno"><span class="ar u">▲</span><span class="ar d">▼</span><span class="ar l">◀</span><span class="ar r">▶</span><div id="knob2"></div></div>
 <div id="mlay"></div>
 <div id="mhint" hidden><span id="mtx" aria-live="polite"></span><button id="mclr">Obriši</button></div>
 <section id="lay" hidden aria-label="Slojevi">
@@ -139,7 +144,7 @@ nav[hidden]{display:none}
  <div class="row">
   <button id="b3d" aria-pressed="true"><span class="lg">Perspektiva</span><span class="sm">3D</span></button>
   <button id="btop" aria-pressed="false">Osnova</button>
-  <button id="bwalk" aria-pressed="false" title="Razgledanje – šetnja kroz model">Razgledanje</button>
+  <button id="bwalk" aria-pressed="false" title="Razgledanje – šetnja kroz model"><span class="lg">Razgledanje</span><span class="sm">Šetanje</span></button>
   <button id="bmeas" aria-pressed="false" title="Merenje rastojanja između dve tačke">Izmeri</button>
   <button id="bview" aria-expanded="false" aria-controls="sub">Prikaz <span class="car">▴</span></button>
   <label id="fovl" class="sl" hidden>ugao <input id="fovr" type="range" min="60" max="150" step="5" value="120" aria-label="Ugao gledanja u šetnji"><output id="fovo">120°</output></label>
@@ -335,12 +340,12 @@ function openYaw(p){
 }
 /* krug za šetnju: skroz levo, odmah iznad dugmića */
 function placeJoy(){const n=document.querySelector('nav');if(!n)return;const b=innerHeight-n.getBoundingClientRect().top;
-  $('joy').style.bottom=(b+6)+'px';$('tip').style.bottom=(b+10)+'px'}
+  $('joy').style.bottom=$('joy2').style.bottom=(b+6)+'px';$('tip').style.bottom=(b+10)+'px'}
 /* podmeni Prikaz */
 $('bview').onclick=()=>{const o=$('sub').hidden;$('sub').hidden=!o;$('bview').setAttribute('aria-expanded',o)};
 if(window.ResizeObserver)new ResizeObserver(placeJoy).observe(document.querySelector('nav'));
 function setWalk(on){
-  walk=on;$('bwalk').setAttribute('aria-pressed',on);$('whint').hidden=!on;$('joy').hidden=!(on&&touch);
+  walk=on;$('bwalk').setAttribute('aria-pressed',on);$('whint').hidden=!on;$('joy').hidden=$('joy2').hidden=!(on&&touch);
   if(!touch)$('tip').hidden=on;
   document.body.classList.toggle('walking',on);$('fovl').hidden=!on;placeJoy();
   ctl.enabled=!on;cam.fov=on?walkFov():40;cam.updateProjectionMatrix();
@@ -366,33 +371,39 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 /* pogled: prevlačenje mišem / prstom po ekranu */
-let lookId=null,lx=0,ly=0;
-cv.addEventListener('pointerdown',e=>{if(!walk||lookId!==null)return;lookId=e.pointerId;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId)});
+/* desni taster miša: pomeranje kamere gore-dole i levo-desno (kao da vučeš prostor) */
+let lookId=null,lookBtn=0,lx=0,ly=0;
+cv.addEventListener('pointerdown',e=>{if(!walk||lookId!==null)return;lookId=e.pointerId;lookBtn=e.button;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('contextmenu',e=>{if(walk)e.preventDefault()});
 cv.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;
+  if(lookBtn===2){const r=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),k=0.004;
+    cam.position.addScaledVector(r,-(e.clientX-lx)*k);cam.position.y+=(e.clientY-ly)*k;lx=e.clientX;ly=e.clientY;return}
   const s=touch?0.006:0.004;yaw-=(e.clientX-lx)*s;pitch=Math.max(-1.4,Math.min(1.4,pitch-(e.clientY-ly)*s));lx=e.clientX;ly=e.clientY;applyLook()});
 const endLook=e=>{if(e.pointerId===lookId)lookId=null};
 cv.addEventListener('pointerup',endLook);cv.addEventListener('pointercancel',endLook);
 cv.addEventListener('wheel',e=>{if(!walk)return;e.preventDefault();
   const f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));cam.position.addScaledVector(f,-e.deltaY*0.0015)},{passive:false});
-/* palica za kretanje na telefonu */
-const J=$('joy'),K=$('knob');let joyId=null;
-function joyMove(e){const r=J.getBoundingClientRect(),R0=r.width/2;
-  let x=(e.clientX-r.left-R0)/R0,y=(e.clientY-r.top-R0)/R0;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
-  joy.x=x;joy.y=y;K.style.transform=`translate(${x*R0*0.6}px,${y*R0*0.6}px)`}
-J.addEventListener('pointerdown',e=>{joyId=e.pointerId;J.setPointerCapture(e.pointerId);joyMove(e)});
-J.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
-const joyEnd=e=>{if(e.pointerId!==joyId)return;joyId=null;joy.x=joy.y=0;K.style.transform=''};
-J.addEventListener('pointerup',joyEnd);J.addEventListener('pointercancel',joyEnd);
+/* palice na telefonu: leva = napred-nazad i okret, desna = pomeranje gore-dole i levo-desno */
+const joy2={x:0,y:0};
+function stick(J,K,st){let id=null;
+  const mv=e=>{const r=J.getBoundingClientRect(),R0=r.width/2;
+    let x=(e.clientX-r.left-R0)/R0,y=(e.clientY-r.top-R0)/R0;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
+    st.x=x;st.y=y;K.style.transform=`translate(${x*R0*0.6}px,${y*R0*0.6}px)`};
+  const end=e=>{if(e.pointerId!==id)return;id=null;st.x=st.y=0;K.style.transform=''};
+  J.addEventListener('pointerdown',e=>{id=e.pointerId;J.setPointerCapture(e.pointerId);mv(e)});
+  J.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});
+  J.addEventListener('pointerup',end);J.addEventListener('pointercancel',end)}
+stick($('joy'),$('knob'),joy);stick($('joy2'),$('knob2'),joy2);
 function stepWalk(dt){
   const k=c=>keys[c]?1:0;
   const sp=(k('ShiftLeft')||k('ShiftRight')?3.2:1.4)*dt;
   yaw+=(k('ArrowLeft')-k('ArrowRight')+k('KeyQ')-k('KeyE'))*1.6*dt;
   const fw=k('KeyW')+k('ArrowUp')-k('KeyS')-k('ArrowDown')-joy.y;
-  const sd=k('KeyD')-k('KeyA');
+  const sd=k('KeyD')-k('KeyA')+joy2.x; /* desna palica: levo-desno */
   const tj=touch?joy.x:0;yaw-=tj*1.4*dt; /* na telefonu: palica levo-desno okreće */
   const f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),r=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   cam.position.addScaledVector(f,fw*sp).addScaledVector(r,sd*sp);
-  cam.position.y+=(k('KeyR')-k('KeyF'))*sp; /* R/F: gore-dole */
+  cam.position.y+=(k('KeyR')-k('KeyF')-joy2.y)*sp; /* R/F i desna palica: gore-dole */
   applyLook();
 }
 
