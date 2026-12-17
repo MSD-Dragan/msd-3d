@@ -52,13 +52,13 @@ button[hidden]{display:none}
 .sl input{width:110px;accent-color:var(--acc)}
 .sl output{min-width:6ch;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sm{display:none}
-#whint{position:fixed;left:50%;transform:translateX(-50%);top:90px;font-size:13px;color:var(--mut);background:var(--card);backdrop-filter:blur(10px);padding:6px 12px;border-radius:10px;text-align:center;max-width:calc(100% - 24px)}
+#whint{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;font-size:13px;color:var(--mut);background:var(--card);backdrop-filter:blur(10px);padding:6px 12px;border-radius:10px;text-align:center;max-width:calc(100% - 24px)}
 #whint[hidden],#joy[hidden],#joy2[hidden],#tip[hidden]{display:none}
 /* šetnja: svetlo nebo iza prozora umesto tamne pozadine */
 body.walking{background:linear-gradient(#b9cfe0,#e3ebef 55%,#efece4)}
 body.walking header{background:var(--card50);backdrop-filter:blur(10px);padding:6px 12px 6px 6px;border-radius:12px}
 #whint .mob{display:none}
-@media(pointer:coarse){#whint .pc{display:none}#whint .mob{display:inline}}
+@media(pointer:coarse){#whint .pc{display:none}#whint .mob{display:inline}#whint{max-width:calc(100% - 150px)}}
 /* merenje */
 #mhint{position:fixed;left:50%;transform:translateX(-50%);top:90px;font-size:13px;color:var(--ink);background:var(--card);backdrop-filter:blur(10px);padding:4px 4px 4px 12px;border-radius:10px;display:flex;gap:8px;align-items:center;max-width:calc(100% - 24px);box-shadow:0 2px 12px #0002}
 #mhint[hidden]{display:none}
@@ -112,7 +112,7 @@ nav[hidden]{display:none}
 </header>
 <div id="tip">Levi taster: rotacija · desni: pomeranje · točkić: zum</div>
 <div id="whint" hidden><span class="pc">W A S D / strelice: kretanje · prevuci mišem: pogled · desni taster: gore-dole i levo-desno · Shift: brže · R/F: gore-dole · Esc: izlaz</span><span class="mob">Leva palica: napred-nazad i okret · desna: gore-dole i levo-desno · prevuci prstom: pogled</span></div>
-<div id="joy" hidden aria-label="Palica za kretanje"><div id="knob"><svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M13 2.5 9.2 8h2.4l-1 9H6.5l6.5 7 6.5-7h-4.1l-1-9h2.4z" fill="#3a3d42"/></svg></div></div>
+<div id="joy" hidden aria-label="Palica za kretanje"><div id="knob"><svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M13 3 10.4 8.5h1.7l-1.9 8H6l7 8 7-8h-4.2l-1.9-8h1.7z" fill="#9aa0a8"/></svg></div></div>
 <div id="joy2" hidden aria-label="Palica za pomeranje gore-dole i levo-desno"><span class="ar u">▲</span><span class="ar d">▼</span><span class="ar l">◀</span><span class="ar r">▶</span><div id="knob2"></div></div>
 <div id="mlay"></div>
 <div id="mhint" hidden><span id="mtx" aria-live="polite"></span><button id="mclr">Obriši</button></div>
@@ -340,7 +340,7 @@ function openYaw(p){
 }
 /* krug za šetnju: skroz levo, odmah iznad dugmića */
 function placeJoy(){const n=document.querySelector('nav');if(!n)return;const b=innerHeight-n.getBoundingClientRect().top;
-  $('joy').style.bottom=$('joy2').style.bottom=(b+6)+'px';$('tip').style.bottom=(b+10)+'px'}
+  $('joy').style.bottom=$('joy2').style.bottom=(b+6)+'px';$('tip').style.bottom=$('whint').style.bottom=(b+10)+'px'}
 /* podmeni Prikaz */
 $('bview').onclick=()=>{const o=$('sub').hidden;$('sub').hidden=!o;$('bview').setAttribute('aria-expanded',o)};
 if(window.ResizeObserver)new ResizeObserver(placeJoy).observe(document.querySelector('nav'));
