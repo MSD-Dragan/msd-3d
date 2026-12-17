@@ -36,7 +36,7 @@ button:hover{background:light-dark(#0000000d,#ffffff14)}
 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 button[hidden]{display:none}
-#tip{position:fixed;right:16px;bottom:84px;font-size:13px;color:var(--mut);text-align:right}
+#tip{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;font-size:13px;color:var(--mut);text-align:center;white-space:nowrap;pointer-events:none}
 #lay{position:fixed;right:16px;top:64px;width:min(320px,calc(100% - 32px));max-height:calc(100% - 120px);display:flex;flex-direction:column;background:var(--card);backdrop-filter:blur(10px);border-radius:14px;box-shadow:0 4px 24px #0002;padding:12px}
 #lay[hidden]{display:none}
 #lay h2{font-size:16px;font-weight:600;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
