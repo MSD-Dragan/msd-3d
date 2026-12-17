@@ -73,7 +73,7 @@ body.walking header{background:var(--card50);backdrop-filter:blur(10px);padding:
 .ar{position:absolute;font-size:8px;line-height:1;color:#fff;opacity:.9;pointer-events:none;text-shadow:0 0 3px #0008}
 .ar.u{top:3px;left:50%;transform:translateX(-50%)}.ar.d{bottom:3px;left:50%;transform:translateX(-50%)}
 .ar.l{left:4px;top:50%;transform:translateY(-50%)}.ar.r{right:4px;top:50%;transform:translateY(-50%)}
-#knob,#knob2{width:26px;height:26px;border-radius:50%;background:#ffffffcc;box-shadow:0 2px 8px #0005;pointer-events:none}
+#knob,#knob2{width:26px;height:26px;display:flex;border-radius:50%;background:#ffffffcc;box-shadow:0 2px 8px #0005;pointer-events:none}
 .ax{display:flex;gap:2px}
 .sl button{min-height:34px;min-width:34px;padding:0 8px;font-size:14px}
 .ax button[aria-pressed=true]{background:var(--acc);color:#fff}
@@ -112,7 +112,7 @@ nav[hidden]{display:none}
 </header>
 <div id="tip">Levi taster: rotacija · desni: pomeranje · točkić: zum</div>
 <div id="whint" hidden><span class="pc">W A S D / strelice: kretanje · prevuci mišem: pogled · desni taster: gore-dole i levo-desno · Shift: brže · R/F: gore-dole · Esc: izlaz</span><span class="mob">Leva palica: napred-nazad i okret · desna: gore-dole i levo-desno · prevuci prstom: pogled</span></div>
-<div id="joy" hidden aria-label="Palica za kretanje"><div id="knob"></div></div>
+<div id="joy" hidden aria-label="Palica za kretanje"><div id="knob"><svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M13 2.5 9.2 8h2.4l-1 9H6.5l6.5 7 6.5-7h-4.1l-1-9h2.4z" fill="#3a3d42"/></svg></div></div>
 <div id="joy2" hidden aria-label="Palica za pomeranje gore-dole i levo-desno"><span class="ar u">▲</span><span class="ar d">▼</span><span class="ar l">◀</span><span class="ar r">▶</span><div id="knob2"></div></div>
 <div id="mlay"></div>
 <div id="mhint" hidden><span id="mtx" aria-live="polite"></span><button id="mclr">Obriši</button></div>
@@ -143,8 +143,8 @@ nav[hidden]{display:none}
  </div>
  <div class="row">
   <button id="b3d" aria-pressed="true"><span class="lg">Perspektiva</span><span class="sm">3D</span></button>
-  <button id="btop" aria-pressed="false">Osnova</button>
   <button id="bwalk" aria-pressed="false" title="Razgledanje – šetnja kroz model"><span class="lg">Razgledanje</span><span class="sm">Šetanje</span></button>
+  <button id="btop" aria-pressed="false">Osnova</button>
   <button id="bmeas" aria-pressed="false" title="Merenje rastojanja između dve tačke">Izmeri</button>
   <button id="bview" aria-expanded="false" aria-controls="sub">Prikaz <span class="car">▴</span></button>
   <label id="fovl" class="sl" hidden>ugao <input id="fovr" type="range" min="60" max="150" step="5" value="120" aria-label="Ugao gledanja u šetnji"><output id="fovo">120°</output></label>
