@@ -22,8 +22,15 @@ header{position:fixed;top:16px;left:16px;right:16px;pointer-events:none;display:
 h1{font-weight:600;font-size:clamp(22px,4vw,34px);line-height:1.05;margin:0}
 header p{margin:6px 0 0;color:var(--mut);font-size:14px;max-width:44ch}
 #st{font-size:14px;color:var(--mut)}
-nav{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;background:var(--card50);backdrop-filter:blur(10px);padding:6px;border-radius:14px;box-shadow:0 4px 24px #0002;max-width:calc(100% - 24px)}
-nav i{width:1px;background:var(--line);margin:6px 2px}
+nav{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;display:flex;flex-direction:column;gap:6px;background:var(--card50);backdrop-filter:blur(10px);padding:6px;border-radius:14px;box-shadow:0 4px 24px #0002;max-width:calc(100% - 24px)}
+nav i{width:1px;align-self:stretch;background:var(--line);margin:6px 2px}
+nav .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center}
+nav .row[hidden]{display:none}
+/* podmeni Prikaz: otvara se iznad glavnih dugmića */
+#sub{padding-bottom:6px;border-bottom:1px solid var(--line)}
+#bview[aria-expanded=true]{background:light-dark(#0000001a,#ffffff26)}
+#bview .car{display:inline-block;font-size:11px;transition:transform .15s}
+#bview[aria-expanded=true] .car{transform:rotate(180deg)}
 button{font:500 15px Geist,system-ui,sans-serif;color:var(--ink);background:transparent;border:0;border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
 button:hover{background:light-dark(#0000000d,#ffffff14)}
 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -71,7 +78,8 @@ body.walking header{background:var(--card50);backdrop-filter:blur(10px);padding:
  header{top:10px;left:10px;right:10px}
  #brand{gap:10px}#brand img{width:42px}
  #app{font-size:13px}h1{font-size:19px}header p{display:none}
- nav{bottom:8px;gap:2px;padding:4px;border-radius:12px;max-width:calc(100% - 16px)}
+ nav{bottom:8px;gap:4px;padding:4px;border-radius:12px;max-width:calc(100% - 16px)}
+ nav .row{gap:2px}#sub{padding-bottom:4px}
  nav i{display:none}
  button{min-height:34px;padding:0 7px;font-size:13px;border-radius:8px}
  .lg{display:none}.sm{display:inline}
@@ -118,19 +126,24 @@ nav[hidden]{display:none}
  <p id="mke" role="status"></p>
 </section>
 <nav>
- <button id="b3d" aria-pressed="true"><span class="lg">Perspektiva</span><span class="sm">3D</span></button>
- <button id="btop" aria-pressed="false">Odozgo</button>
- <button id="bwalk" aria-pressed="false" title="Šetnja kroz model">Šetnja</button>
- <i></i>
- <button id="bwall" aria-pressed="false">Presek</button>
- <div id="cutl" class="sl" hidden><span class="ax" role="group" aria-label="Osa preseka"><button data-ax="z" aria-pressed="true" title="Horizontalni presek (po visini)">Z</button><button data-ax="x" aria-pressed="false" title="Vertikalni presek po X osi">X</button><button data-ax="y" aria-pressed="false" title="Vertikalni presek po Y osi">Y</button></span><button id="cutf" aria-pressed="false" title="Okreni stranu koja se odseca" aria-label="Okreni stranu preseka">⇄</button><input id="cutr" type="range" min="0" max="3" step="0.01" value="1.15" aria-label="Položaj preseka"><output id="cuto">115 cm</output></div>
- <button id="bx" aria-pressed="false">Providno</button>
- <label id="fovl" class="sl" hidden>ugao <input id="fovr" type="range" min="60" max="150" step="5" value="120" aria-label="Ugao gledanja u šetnji"><output id="fovo">120°</output></label>
- <label id="op" class="sl" hidden>providnost <input id="opr" type="range" min="0.05" max="0.8" step="0.05" value="0.2" aria-label="Providnost"></label>
- <button id="bed" aria-pressed="true">Ivice</button>
- <button id="bfr" aria-pressed="true" hidden>Frontovi</button>
- <button id="blay" aria-pressed="false">Slojevi</button>
- <button id="bmeas" aria-pressed="false" title="Merenje rastojanja između dve tačke">Izmeri</button>
+ <div id="sub" class="row" hidden aria-label="Prikaz">
+  <button id="bx" aria-pressed="false">Providno</button>
+  <label id="op" class="sl" hidden>providnost <input id="opr" type="range" min="0.05" max="0.8" step="0.05" value="0.2" aria-label="Providnost"></label>
+  <button id="bfr" aria-pressed="true" hidden>Frontovi</button>
+  <button id="bed" aria-pressed="true">Ivice</button>
+  <button id="blay" aria-pressed="false">Slojevi</button>
+  <i></i>
+  <button id="bwall" aria-pressed="false">Presek</button>
+  <div id="cutl" class="sl" hidden><span class="ax" role="group" aria-label="Osa preseka"><button data-ax="z" aria-pressed="true" title="Horizontalni presek (po visini)">Z</button><button data-ax="x" aria-pressed="false" title="Vertikalni presek po X osi">X</button><button data-ax="y" aria-pressed="false" title="Vertikalni presek po Y osi">Y</button></span><button id="cutf" aria-pressed="false" title="Okreni stranu koja se odseca" aria-label="Okreni stranu preseka">⇄</button><input id="cutr" type="range" min="0" max="3" step="0.01" value="1.15" aria-label="Položaj preseka"><output id="cuto">115 cm</output></div>
+ </div>
+ <div class="row">
+  <button id="b3d" aria-pressed="true"><span class="lg">Perspektiva</span><span class="sm">3D</span></button>
+  <button id="btop" aria-pressed="false">Osnova</button>
+  <button id="bwalk" aria-pressed="false" title="Razgledanje – šetnja kroz model">Razgledanje</button>
+  <button id="bmeas" aria-pressed="false" title="Merenje rastojanja između dve tačke">Izmeri</button>
+  <button id="bview" aria-expanded="false" aria-controls="sub">Prikaz <span class="car">▴</span></button>
+  <label id="fovl" class="sl" hidden>ugao <input id="fovr" type="range" min="60" max="150" step="5" value="120" aria-label="Ugao gledanja u šetnji"><output id="fovo">120°</output></label>
+ </div>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
@@ -321,7 +334,11 @@ function openYaw(p){
   return by;
 }
 /* krug za šetnju: skroz levo, odmah iznad dugmića */
-function placeJoy(){const n=document.querySelector('nav');if(n)$('joy').style.bottom=(innerHeight-n.getBoundingClientRect().top+6)+'px'}
+function placeJoy(){const n=document.querySelector('nav');if(!n)return;const b=innerHeight-n.getBoundingClientRect().top;
+  $('joy').style.bottom=(b+6)+'px';$('tip').style.bottom=(b+10)+'px'}
+/* podmeni Prikaz */
+$('bview').onclick=()=>{const o=$('sub').hidden;$('sub').hidden=!o;$('bview').setAttribute('aria-expanded',o)};
+if(window.ResizeObserver)new ResizeObserver(placeJoy).observe(document.querySelector('nav'));
 function setWalk(on){
   walk=on;$('bwalk').setAttribute('aria-pressed',on);$('whint').hidden=!on;$('joy').hidden=!(on&&touch);
   if(!touch)$('tip').hidden=on;
